@@ -2,8 +2,8 @@
 lesson:
   day: 2
   status: ready
-  minutes: 12
-  summary: 实现词典最长匹配，定位中文查询和索引的切词差异。
+  minutes: 14
+  summary: 实现词典最长匹配，比较多粒度切词与字段索引。
 ---
 
 # Day 2 · 中文分词
@@ -31,6 +31,10 @@ $$
 
 词表最长词宽度为 $M$ 时，每个位置最多做 $M$ 次词典探测。实际开销还包括 Python 字符串切片。大词表可以用前缀树减少重复扫描。这里用小词表追踪每一步。
 
+同一段「西湖酒店」可以切出不同粒度。单字切分得到「西 / 湖 / 酒 / 店」，二元字符 n-gram 滑过每对相邻字，得到「西湖 / 湖酒 / 酒店」。词典可以保留「西湖 / 酒店」这样的词界，序列标注还可以利用前后文学习词界。多粒度字段增加部分匹配机会，也会增加索引体积，并引入「湖酒」这样的跨词片段。
+
+索引侧分析器负责生成可查的词项，查询侧分析器负责生成查找键。两侧通常共用规范化和主要词表，也可以在查询侧做同义词扩展。扩展出的词仍要在目标字段里拥有 posting。
+
 ## 手算示例
 
 下表用「杭州、西湖、酒店」作为词表，逐步切分「杭州西湖酒店」。
@@ -42,6 +46,8 @@ $$
 | 4 | 酒店 | 字符串结尾 |
 
 现在加入词项「西湖酒店」。从第 2 位开始，算法优先吃掉整个「西湖酒店」，输出「杭州 / 西湖酒店」。如果索引侧还没更新，T01 里的「西湖」「酒店」不能为新词项提供 posting。即使索引侧重建过，过长的词也可能减少与其他文档的共享匹配。
+
+做字段设计时，可以给 T01 的标题做全文切词，将实体链接输出的 POI ID 存为精确值，再把品类「酒店」用于等值过滤。标题 posting 的词项位置可以验证「西湖 酒店」是否为相邻的短语，字符偏移则用于定位原句里的高亮范围。
 
 ## Python 实现
 
@@ -90,3 +96,4 @@ print(after)   # ['杭州', '西湖酒店']
 - Unicode Consortium，Unicode Standard Annex #15。 [Unicode Normalization Forms](https://unicode.org/reports/tr15/)
 - Thomas Emerson（2005），介绍中文分词评测以及不同数据集的分词标准。 [The Second International Chinese Word Segmentation Bakeoff](https://aclanthology.org/I05-3017/)
 - Manning、Raghavan、Schütze（2008），*Introduction to Information Retrieval* 第 2 章介绍分词与词表。 [The Term Vocabulary and Postings Lists](https://www.cambridge.org/highereducation/books/introduction-to-information-retrieval/669D108D20F556C5C30957D63B5AB65C/the-term-vocabulary-and-postings-lists/ED26D3C6F7EBDC3E0FB53B160874AB72)
+- Elasticsearch 文档说明如何生成字符 n-gram，以及如何给同一字段配置查询侧分析器。 [N-gram tokenizer](https://www.elastic.co/docs/reference/text-analysis/analysis-ngram-tokenizer) · [search_analyzer](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/search-analyzer)

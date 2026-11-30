@@ -87,6 +87,19 @@ CI 固定使用 Ubuntu 24.04，以匹配锁定版本的 Playwright 和 Chromium�
 
 [部署工作流](.github/workflows/pages.yml) · [GitHub Pages 自定义工作流文档](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 
+### 线上地址访问超时
+
+GitHub Pages 在公网提供站点。本地 `127.0.0.1:8000` 用于开发预览。先确认 [发布工作流](https://github.com/AbyssStaror/fun-search/actions/workflows/pages.yml) 的 `build` 和 `deploy` 都通过。
+
+Windows 上可以用下面两条命令比较当前路由和直连。第二条命令仅在本次请求里跳过该域名的代理。判断站点是否响应时，以目标站的 `200 OK` 为准。`200 Connection established` 表示代理隧道已建立。
+
+```powershell
+curl.exe -I --max-time 15 https://abyssstaror.github.io/fun-search/
+curl.exe -I --max-time 15 --noproxy abyssstaror.github.io https://abyssstaror.github.io/fun-search/
+```
+
+如果第一条超时、第二条返回 HTTP 200，可以在代理客户端为 `abyssstaror.github.io` 增加一条优先匹配的域名直连规则，再打开课程网址。如果直连也超时，可以换一个网络或能访问 GitHub Pages 的代理节点复查。 [Mihomo 域名分流规则](https://wiki.metacubex.one/en/config/rules/)
+
 ## 更新课程
 
 用 [课程模板](templates/lesson.md) 补充待更新课程，依照 [AGENTS.md](AGENTS.md) 检查手算、代码与引用。顶部导航和模块顺序由 `mkdocs.yml` 维护，已开放状态与阅读时间来自每课的 Markdown 元数据。

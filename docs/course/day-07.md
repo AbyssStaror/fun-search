@@ -2,8 +2,8 @@
 lesson:
   day: 7
   status: ready
-  minutes: 12
-  summary: 手算稠密向量的余弦相似度，观察归一化和零向量。
+  minutes: 14
+  summary: 对比词项与向量召回，手算点积和余弦何时产生不同排序。
 ---
 
 # Day 7 · Embedding 与余弦相似度
@@ -40,15 +40,24 @@ $$
 
 例如 T01 的点积是 $0.6\times0.9+0.8\times0.3=0.78$，商品模长为 $\sqrt{0.91}$，所以余弦约 0.818。把它的向量乘以 2 后，点积变成 1.56，余弦保留原值。
 
+### 两种相似度会排出不同的结果
+
+设查询向量为 $(1,0)$，两个商品向量分别为 $a=(1,1)$ 和 $b=(0.8,0)$。点积是 1 和 0.8，$a$ 排前。余弦约为 0.707 和 1，$b$ 排前。若编码器经过点积目标训练，模长也可能携带有效信号。做归一化前，用相同查询与商品核对两种排序，再确定检索度量。
+
 ## Python 实现
 
 在三条合成商品上逐条计算相似度，然后按分数排序。这是后续衡量近似检索的一个可验证入口。
 
 ```python
-from examples.travel_search import cosine, load_catalog, rank_dense
+from examples.travel_search import (
+    build_index, cosine, load_catalog, rank_dense, rank_lexical, tokenize,
+)
 
+catalog = load_catalog()
+query_terms = tokenize("带娃住宿", build_index(catalog))
+assert rank_lexical(catalog, query_terms, "bm25") == []
 query = [0.6, 0.8, 0.0]
-vectors = {p["id"]: p["embedding"] for p in load_catalog()}
+vectors = {p["id"]: p["embedding"] for p in catalog}
 ranking = rank_dense(query, vectors)
 assert [doc_id for doc_id, _ in ranking] == ["T03", "T01", "T02"]
 assert abs(cosine(query, vectors["T01"]) - 0.817662) < 1e-6
@@ -61,7 +70,7 @@ assert cosine(query, [0.0, 0.0, 0.0]) is None
 
 「杭州亲子酒店」可能把亲子特征相近的苏州酒店召回。语义相似度没有城市等值约束，因此度量高也可能违反用户要求。把城市字段做明确的过滤，并记录被过滤的高分候选，可以验证改动有没有保护地理意图。
 
-对于短景点名或生僻酒店名，精确词项也常有价值。评估应按查询类型分别看词项和稠密召回。只看平均值会掩盖精确查找与泛语义查询的不同收益和损失。
+对于短景点名或生僻酒店名，精确词项也常有价值。评估应按查询类型分别看词项和稠密召回。对同一条查询保留词项候选、向量候选和过滤结果，再对照每件商品的人工相关性标注。这样能判断 T03 是语义召回补回的亲子商品，还是因城市条件被挡下的高分候选。只看平均值会掩盖精确查找与泛语义查询的不同收益和损失。
 
 ## 随堂测试
 

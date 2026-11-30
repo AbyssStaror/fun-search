@@ -2,8 +2,8 @@
 lesson:
   day: 1
   status: ready
-  minutes: 12
-  summary: 把合成商品做成可查询的索引，手算 AND 与 OR 候选。
+  minutes: 13
+  summary: 把合成商品做成可查询的索引，手算 AND、OR 与最少匹配词数。
 ---
 
 # Day 1 · 倒排索引
@@ -58,6 +58,8 @@ $$
 
 再算「杭州 AND 门票」。从 $P(\text{杭州})$ 的 T01 和 $P(\text{门票})$ 的 T02 比较，先前移杭州指针到 T02，收下 T02 后结束。这样只访问相关列表。
 
+试试切好词的「西湖 / 酒店 / 快速入住」。库里没有「快速入住」，三个词做 AND 会得到空集，做 OR 会把只匹配「酒店」的 T03 也召回。若改成至少命中两个不同词，T01 命中「西湖、酒店」而通过，T03 只命中一个词。这个阈值适合处理中间程度的文本匹配。用户明确要求的服务要另查商品字段，见 [Day 6](day-06.md)。
+
 ## Python 实现
 
 从仓库根目录运行。索引值保存每个词项在各商品里的词频，供后面的打分使用。
@@ -74,6 +76,13 @@ for product in load_catalog():
 assert postings["酒店"] == {"T01": 2, "T03": 1}
 assert boolean_search(postings, ["西湖", "酒店"]) == ["T01"]
 assert boolean_search(postings, ["西湖", "酒店"], require_all=False) == ["T01", "T03"]
+
+query_terms = ["西湖", "酒店", "快速入住"]
+matched_terms = Counter(
+    doc_id for term in set(query_terms) for doc_id in postings.get(term, {})
+)
+assert dict(matched_terms) == {"T01": 2, "T03": 1}
+assert sorted(doc_id for doc_id, count in matched_terms.items() if count >= 2) == ["T01"]
 ```
 
 索引构建的一次扫描要处理全部词项。对于可变化的商品目录，记下新旧词项的差异，更新受影响的列表。例如 T01 去掉湖景描述后，还要移除「湖景」下的旧 posting，否则查询仍会召回它。
@@ -90,7 +99,7 @@ assert boolean_search(postings, ["西湖", "酒店"], require_all=False) == ["T0
     DF 数的是商品。T01 出现两次，T03 出现一次，共两条 posting。三次是词项在整个集合中的总出现次数。
 
 ??? question "2. 新增一个从未出现过的查询词，AND 与 OR 各有什么变化？"
-    AND 要与空列表求交，所以没有候选。OR 要与空列表求并，原来的候选保持原样。
+    AND 要与空列表求交，所以没有候选。OR 要与空列表求并，原来的候选保持原样。如果要求至少匹配两个词，数的是不同词项。T01 的「酒店」出现两次，仍只算命中一项。
 
 ## 面试问题
 
