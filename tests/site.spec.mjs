@@ -1,0 +1,142 @@
+import { expect, test } from "@playwright/test";
+
+test("home preview uses live BM25 and lists all seven modules", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("动手学搜索");
+  await expect(page.locator(".fs-module-card")).toHaveCount(7);
+  const results = page.getByRole("list", { name: "搜索结果" });
+  await expect(results.getByRole("listitem").first()).toContainText("杭州西湖湖景酒店");
+  await page.getByRole("button", { name: "杭州 门票" }).click();
+  await expect(results.getByRole("listitem").first()).toContainText("杭州灵隐寺门票");
+  await page.getByRole("button", { name: "亲子 酒店" }).click();
+  await expect(results.getByRole("listitem").first()).toContainText("苏州太湖亲子酒店");
+});
+
+test("progress survives reload and other tabs, and pending lessons are labelled", async ({ page, context }) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "从 Day 1 开始" }).click();
+  const complete = page.getByRole("checkbox", { name: "标为已完成" });
+  await complete.check();
+  await expect(page.getByRole("status")).toContainText("已保存");
+  await page.reload();
+  await expect(complete).toBeChecked();
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 2");
+  await page.locator(".md-footer__link--prev").click();
+  await expect(complete).toBeChecked();
+
+  await page.goto("./");
+  await expect(page.locator("[data-progress-count]")).toHaveText("1 / 8 节");
+  await expect(page.getByRole("link", { name: "继续 Day 2" })).toHaveAttribute("href", /day-02\/$/);
+  await page.goto("course/");
+  await expect(page.locator(".fs-directory-group li")).toHaveCount(36);
+  await expect(page.locator("[data-lesson-state='1']")).toBeVisible();
+  await expect(page.getByText("待更新", { exact: true })).toHaveCount(28);
+  await page.getByRole("link", { name: /Day 9 InfoNCE/ }).click();
+  await expect(page.locator(".admonition-title")).toHaveText("待更新");
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+  await page.goto("course/day-01/");
+  await complete.uncheck();
+  await page.goto("./");
+  await expect(page.locator("[data-progress-count]")).toHaveText("0 / 8 节");
+
+  const lessonInAnotherTab = await context.newPage();
+  await lessonInAnotherTab.goto("course/day-02/");
+  await lessonInAnotherTab.getByRole("checkbox", { name: "标为已完成" }).check();
+  await expect(page.locator("[data-progress-count]")).toHaveText("1 / 8 节");
+});
+
+test("Chinese search finds a lesson from the Pages subpath", async ({ page }) => {
+  await page.goto("./");
+  const search = page.locator("input[data-md-component='search-query']");
+  await search.fill("倒排索引");
+  const result = page.locator(".md-search-result__link").filter({ hasText: "Day 1 · 倒排索引" }).first();
+  await expect(result).toBeVisible();
+  await result.click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("倒排索引");
+});
+
+test("quiz reveals the explanation and Material copies Python code", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("course/day-01/");
+  const quiz = page.locator("details.question").first();
+  await expect(quiz).not.toHaveAttribute("open", "");
+  await quiz.locator("summary").click();
+  await expect(quiz).toHaveAttribute("open", "");
+  await expect(quiz).toContainText("共两条 posting");
+  const code = page.locator(".highlight").filter({ hasText: "from collections import Counter" });
+  await code.hover();
+  await code.getByRole("button", { name: "复制", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("from collections import Counter");
+});
+
+test("both lexical experiments recalculate scores from user input", async ({ page }) => {
+  await page.goto("labs/");
+  const tfidf = page.getByRole("region", { name: "TF-IDF", exact: true });
+  await expect(tfidf.locator("tbody tr").first()).toContainText("4.269");
+  await tfidf.getByRole("textbox", { name: "查询词" }).fill("亲子酒店");
+  await tfidf.getByRole("button", { name: "计算 TF-IDF" }).click();
+  await expect(tfidf.locator("tbody tr").first()).toContainText("T03");
+  await tfidf.getByRole("button", { name: "库外查询" }).click();
+  await expect(tfidf.getByRole("status")).toContainText("未知词项");
+  await expect(tfidf.locator("tbody td.fs-score")).toHaveText(["0.000", "0.000", "0.000"]);
+  await tfidf.getByRole("textbox", { name: "查询词" }).fill("");
+  await tfidf.getByRole("button", { name: "计算 TF-IDF" }).click();
+  await expect(tfidf.locator("tbody tr")).toHaveCount(0);
+
+  const bm25 = page.getByRole("region", { name: "BM25", exact: true });
+  await expect(bm25.locator("tbody tr").first()).toContainText("1.587");
+  const b = bm25.getByRole("slider", { name: "b 长度归一化" });
+  await b.press("Home");
+  await expect(b).toHaveValue("0");
+  await expect(bm25.locator("tbody td.fs-score").nth(1)).toHaveText("0.470");
+  await bm25.getByRole("button", { name: "只看「酒店」" }).click();
+  await bm25.getByRole("slider", { name: "k₁ 词频饱和" }).press("Home");
+  await expect(bm25.locator("tbody td.fs-score")).toHaveText(["0.470", "0.470", "0.000"]);
+});
+
+test("cosine experiment moves vectors and handles limiting cases", async ({ page }) => {
+  await page.goto("labs/#cosine");
+  const lab = page.getByRole("region", { name: "向量余弦相似度", exact: true });
+  const result = lab.getByRole("status").first();
+  await expect(result).toContainText("0.960");
+  await lab.getByRole("button", { name: "正交" }).click();
+  await expect(result).toContainText("90.0°");
+  await expect(lab.locator("[data-vector-comparison]")).toHaveAttribute("y2", "30");
+  await lab.getByRole("button", { name: "反向" }).click();
+  await expect(result).toContainText("-1.000");
+  await lab.getByRole("button", { name: "零向量" }).click();
+  await expect(result).toContainText("未定义");
+  await lab.getByRole("button", { name: "同向" }).click();
+  await expect(result).toContainText("1.000");
+});
+
+for (let day = 1; day <= 8; day += 1) {
+  test("MathJax renders every formula on Day " + day, async ({ page }) => {
+    await page.goto("course/day-" + String(day).padStart(2, "0") + "/");
+    await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
+    await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
+    await expect(page.locator("mjx-merror")).toHaveCount(0);
+  });
+}
+
+test("Mermaid renders and the theme persists", async ({ page }) => {
+  await page.goto("course/day-01/");
+  await expect(page.locator(".fs-diagram svg")).toBeVisible();
+  await expect(page.locator(".travel-diagram")).toBeHidden();
+  await page.locator('label[title="切换到深色模式"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-md-color-scheme", "slate");
+  await expect(page.locator(".fs-diagram svg")).toBeVisible();
+  await page.goto("project/");
+  await expect(page.locator("body")).toHaveAttribute("data-md-color-scheme", "slate");
+  await expect(page.locator(".fs-diagram svg")).toContainText("合成商品目录");
+});
+
+test("mobile pages fit the viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["./", "course/", "course/day-04/", "labs/"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+});

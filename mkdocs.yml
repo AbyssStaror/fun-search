@@ -1,0 +1,131 @@
+site_name: Fun-Search
+site_description: 中文搜索算法实践课程。从倒排索引到生成式检索，逐步实现 Travel Search MVP。
+site_url: https://abyssstaror.github.io/fun-search/
+repo_url: https://github.com/AbyssStaror/fun-search
+repo_name: AbyssStaror/fun-search
+edit_uri: edit/main/docs/
+copyright: Fun-Search · 搜索算法实践
+strict: true
+
+theme:
+  name: material
+  custom_dir: overrides
+  language: zh
+  logo: assets/images/logo.svg
+  favicon: assets/images/logo.svg
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: 切换到深色模式
+    - scheme: slate
+      toggle:
+        icon: material/white-balance-sunny
+        name: 切换到浅色模式
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.action.edit
+
+plugins:
+  - search:
+      lang:
+        - zh
+        - en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: travel-diagram
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn
+    absolute_links: warn
+    not_found: warn
+
+hooks:
+  - scripts/course.py
+
+extra_css:
+  - assets/stylesheets/site.css
+extra_javascript:
+  - path: assets/javascripts/site.mjs
+    type: module
+
+nav:
+  - 首页: index.md
+  - 课程目录:
+      - course/index.md
+      - 词项检索:
+          - Day 1 · 倒排索引: course/day-01.md
+          - Day 2 · 中文分词: course/day-02.md
+          - Day 3 · TF-IDF: course/day-03.md
+          - Day 4 · BM25: course/day-04.md
+      - 查询理解:
+          - Day 5 · 查询理解与 NER: course/day-05.md
+          - Day 6 · 实体链接与约束抽取: course/day-06.md
+      - 向量与混合召回:
+          - Day 7 · Embedding 与余弦相似度: course/day-07.md
+          - Day 8 · 双塔模型: course/day-08.md
+          - Day 9 · InfoNCE: course/day-09.md
+          - Day 10 · 负采样: course/day-10.md
+          - Day 11 · ANN 与召回率: course/day-11.md
+          - Day 12 · HNSW: course/day-12.md
+          - Day 13 · 混合召回与 RRF: course/day-13.md
+      - 排序与评估:
+          - Day 14 · 召回评估指标: course/day-14.md
+          - Day 15 · 排序指标与归因: course/day-15.md
+          - Day 16 · Learning to Rank: course/day-16.md
+          - Day 17 · Query–Item 特征: course/day-17.md
+          - Day 18 · Cross-Encoder: course/day-18.md
+          - Day 19 · 多目标精排: course/day-19.md
+          - Day 20 · 约束与多样性重排: course/day-20.md
+      - LLM 搜索:
+          - Day 21 · LLM 抽槽: course/day-21.md
+          - Day 22 · Query Routing 与模型级联: course/day-22.md
+          - Day 23 · LLM Query 改写: course/day-23.md
+          - Day 24 · LLM Reranker: course/day-24.md
+          - Day 25 · 知识蒸馏: course/day-25.md
+      - Agentic Search:
+          - Day 26 · Agentic Search 基础: course/day-26.md
+          - Day 27 · 多轮检索: course/day-27.md
+          - Day 28 · 任务拆解与工具调用: course/day-28.md
+          - Day 29 · 上下文继承: course/day-29.md
+          - Day 30 · 组合搜索: course/day-30.md
+          - Day 31 · Agentic Search 评估: course/day-31.md
+      - 生成式检索:
+          - Day 32 · 生成式检索: course/day-32.md
+          - Day 33 · Semantic ID: course/day-33.md
+          - Day 34 · RQ-VAE: course/day-34.md
+          - Day 35 · 约束解码与生成式召回: course/day-35.md
+          - Day 36 · 召回方案对比与项目验收: course/day-36.md
+  - 算法实验: labs.md
+  - Travel Search MVP: project.md

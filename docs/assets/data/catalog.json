@@ -1,0 +1,35 @@
+[
+  {
+    "id": "T01",
+    "title": "杭州西湖湖景酒店",
+    "city": "杭州",
+    "kind": "酒店",
+    "description": "西湖步行可达 · 湖景客房",
+    "tokens": ["杭州", "西湖", "酒店", "湖景", "酒店"],
+    "price_cny": 680,
+    "refundable": true,
+    "embedding": [0.9, 0.3, 0.1]
+  },
+  {
+    "id": "T02",
+    "title": "杭州灵隐寺门票",
+    "city": "杭州",
+    "kind": "门票",
+    "description": "灵隐寺 · 单人门票",
+    "tokens": ["杭州", "灵隐寺", "门票"],
+    "price_cny": 75,
+    "refundable": false,
+    "embedding": [0.0, 0.2, 1.0]
+  },
+  {
+    "id": "T03",
+    "title": "苏州太湖亲子酒店",
+    "city": "苏州",
+    "kind": "酒店",
+    "description": "亲子住宿 · 泳池和早餐",
+    "tokens": ["苏州", "太湖", "亲子", "酒店", "泳池", "早餐"],
+    "price_cny": 520,
+    "refundable": true,
+    "embedding": [0.6, 0.8, 0.0]
+  }
+]

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if page.meta.lesson and page.meta.lesson.status == "ready" %}
+    <p class="fs-lesson-time">约 {{ page.meta.lesson.minutes }} 分钟阅读</p>
+  {% endif %}
+  {{ super() }}
+  {% if page.meta.lesson and page.meta.lesson.status == "ready" %}
+    <div class="fs-lesson-progress">
+      <label>
+        <input type="checkbox" data-complete-lesson="{{ page.meta.lesson.day }}" disabled>
+        标为已完成
+      </label>
+      <small data-progress-status role="status">学习进度保存在当前浏览器。</small>
+    </div>
+  {% endif %}
+{% endblock %}

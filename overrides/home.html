@@ -1,0 +1,93 @@
+{% extends "main.html" %}
+
+{% set descriptions = [
+  "搭建倒排索引，用 TF-IDF 和 BM25 给搜索结果打分。",
+  "从自由文本识别地点、品类和预算，提取可执行约束。",
+  "学习 Embedding、双塔和 HNSW，融合多路候选。",
+  "建立评估集，从相关性特征到精排与重排。",
+  "练习抽槽、查询改写与模型级联，控制质量和成本。",
+  "在多轮对话中继承条件、拆解任务并组合检索结果。",
+  "用 Semantic ID 和 RQ-VAE 表示商品，对比召回方案。"
+] %}
+{% set icons = [
+  "M5 5h14M5 10h14M5 15h9M5 20h9M17 14v6m-2-2h4",
+  "M3 5h4v4H3zM17 5h4v4h-4zM10 15h4v4h-4zM7 7h10M12 7v8",
+  "m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5",
+  "M4 4v16h16M8 16l4-5 4 2 4-6m-4 0h4v4",
+  "m4 7 5 5-5 5m8 0h8M12 7h8",
+  "M9 4h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 10v3m-6 2v-2h12v2",
+  "m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5m-9 5v8"
+] %}
+
+{% block content %}
+<div class="fs-home">
+  <div class="fs-hero-shell">
+    <section class="fs-wrap fs-hero" aria-labelledby="fs-hero-title">
+      <div class="fs-hero-copy">
+        <p class="fs-kicker"><span></span> 中文搜索算法课程</p>
+        <h1 id="fs-hero-title">从查询到结果，<br><em>动手学搜索。</em></h1>
+        <p class="fs-hero-lead">用旅游商品搜索串起 36 节课。手算关键公式，调试召回与排序，逐步搭建 Travel Search MVP。</p>
+        <div class="fs-hero-actions">
+          <a class="fs-button fs-button-primary" data-next-lesson
+             data-directory="{{ 'course/' | url }}" href="{{ published_lessons[0].url | url }}">从 Day 1 开始</a>
+          <a class="fs-button fs-button-quiet" href="{{ 'labs/' | url }}">打开算法实验</a>
+        </div>
+      </div>
+      <div class="fs-preview" data-search-preview>
+        <div class="fs-preview-top">
+          <span>旅游商品检索 <span class="fs-preview-synthetic">合成数据</span></span>
+          <span class="fs-preview-method">BM25</span>
+        </div>
+        <div class="fs-preview-search">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>
+          </svg>
+          <span data-preview-query>西湖 酒店</span>
+          <small data-preview-count>正在读取数据…</small>
+        </div>
+        <ol class="fs-preview-results" aria-label="搜索结果" aria-live="polite" data-preview-results></ol>
+        <div class="fs-preview-queries" aria-label="示例查询">
+          <button type="button" value="西湖 酒店" aria-pressed="true" disabled>西湖 酒店</button>
+          <button type="button" value="杭州 门票" aria-pressed="false" disabled>杭州 门票</button>
+          <button type="button" value="亲子 酒店" aria-pressed="false" disabled>亲子 酒店</button>
+        </div>
+        <noscript>启用 JavaScript 后可试搜合成商品。</noscript>
+      </div>
+    </section>
+  </div>
+
+  <div class="fs-wrap fs-home-section">
+    <div class="fs-learning-strip">
+      {% include "partials/progress-summary.html" %}
+      <p><strong>每课 10–15 分钟</strong><span>公式、手算、Python 与随堂测试</span></p>
+      <a href="{{ 'project/' | url }}">查看项目与 Notebook</a>
+    </div>
+
+    <section class="fs-roadmap" aria-labelledby="fs-roadmap-title">
+      <div class="fs-section-head">
+        <div>
+          <h2 id="fs-roadmap-title">学习路线</h2>
+          <p>{{ published_lessons | length }} 节已开放，后续课程持续更新。</p>
+        </div>
+        <a href="{{ 'course/' | url }}">浏览完整目录</a>
+      </div>
+      <div class="fs-roadmap-grid">
+        {% for group in course_groups %}
+          {% set ready = group.lessons | selectattr("status", "equalto", "ready") | list %}
+          <a class="fs-module-card" href="{{ 'course/' | url }}#module-{{ loop.index }}">
+            <span class="fs-module-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="{{ icons[loop.index0] }}"/></svg>
+            </span>
+            <span class="fs-module-days">Day {{ group.lessons[0].day }}–{{ group.lessons[-1].day }}</span>
+            <h3>{{ group.name }}</h3>
+            <p>{{ descriptions[loop.index0] }}</p>
+            <span class="fs-module-state" data-available="{{ 'true' if ready else 'false' }}">
+              {% if ready %}{{ ready | length }} / {{ group.lessons | length }} 节已开放{% else %}待更新{% endif %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

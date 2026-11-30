@@ -1,0 +1,31 @@
+{% extends "main.html" %}
+
+{% block content %}
+  {{ super() }}
+  {% include "partials/progress-summary.html" %}
+  {% for group in course_groups %}
+    <section class="fs-directory-group" aria-labelledby="module-{{ loop.index }}">
+      <div class="fs-directory-head">
+        <h2 id="module-{{ loop.index }}">{{ group.name }}</h2>
+        <span>Day {{ group.lessons[0].day }}–{{ group.lessons[-1].day }}</span>
+      </div>
+      <ul>
+        {% for lesson in group.lessons %}
+          <li>
+            <a href="{{ lesson.url | url }}">
+              <span class="fs-directory-day">Day {{ lesson.day }}</span>
+              <span class="fs-directory-title"><strong>{{ lesson.title }}</strong><small>{{ lesson.summary }}</small></span>
+              {% if lesson.status == "ready" %}
+                <span class="fs-directory-state">
+                  <span hidden data-lesson-state="{{ lesson.day }}">已完成 · </span>{{ lesson.minutes }} 分钟
+                </span>
+              {% else %}
+                <span class="fs-directory-state fs-muted">待更新</span>
+              {% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+{% endblock %}

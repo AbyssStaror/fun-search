@@ -1,0 +1,12 @@
+<div class="fs-progress" data-progress-summary>
+  <div class="fs-progress-head">
+    <strong id="fs-progress-label">我的学习进度</strong>
+    <span data-progress-count>0 / {{ published_lessons | length }} 节</span>
+  </div>
+  <progress max="{{ published_lessons | length }}" value="0" aria-labelledby="fs-progress-label"></progress>
+  <template data-progress-lessons>
+    {% for lesson in published_lessons %}
+      <a data-day="{{ lesson.day }}" href="{{ lesson.url | url }}">{{ lesson.title }}</a>
+    {% endfor %}
+  </template>
+</div>

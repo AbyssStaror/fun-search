@@ -1,2 +1,92 @@
-# fun-search
-搜索算法实践：从传统检索到 Agentic Search
+# Fun-Search · 搜索算法实践
+
+用旅游商品搜索学习倒排索引、查询理解、向量召回、排序评估、LLM 搜索、Agentic Search 和生成式检索。课程共 36 天，第一阶段开放 Day 1–8，每课预计 10–15 分钟，含手算、可运行示例、随堂测试和项目任务。Day 9–36 的页面列出学习计划并标注「待更新」。
+
+[进入课程网站](https://abyssstaror.github.io/fun-search/) · [课程目录](docs/course/index.md) · [算法实验](docs/labs.md) · [Travel Search MVP](docs/project.md)
+
+站点使用 Material for MkDocs。MathJax 和 Mermaid 资源随构建产物一起部署。三个浏览器实验分别演示 TF-IDF、BM25 和向量余弦相似度，学习进度保存在当前浏览器的 localStorage。
+
+## 本地启动
+
+安装 Python 3.12 和 Node.js 22 或更新版本。进入仓库根目录，创建 Python 虚拟环境。
+
+```bash
+python -m venv .venv
+```
+
+在 macOS 或 Linux 上激活环境。
+
+```bash
+source .venv/bin/activate
+```
+
+在 Windows PowerShell 上激活环境。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+安装依赖、同步本地渲染资源并启动站点。
+
+```bash
+python -m pip install -r requirements.txt
+npm ci
+npm run assets
+python -m mkdocs serve
+```
+
+浏览器打开 [本地预览](http://127.0.0.1:8000/fun-search/)。修改 Markdown 会触发重新构建。
+
+## 运行 Travel Search MVP
+
+命令行示例使用 Python 标准库，读取一份共享的合成商品目录。
+
+```bash
+python -m examples.travel_search "西湖 酒店" --method tfidf
+python -m examples.travel_search "杭州酒店 700元以内 必须可退款" --method bm25
+python -m examples.travel_search "带娃住宿" --method dual --top-k 2
+```
+
+也可以在仓库内通过 JupyterLab 打开 [Travel Search Notebook](docs/resources/travel-search.ipynb)，然后运行全部单元格。
+
+```bash
+python -m pip install jupyterlab
+python -m jupyterlab
+```
+
+## 验证
+
+在已激活的虚拟环境和仓库根目录运行。Linux 上可给浏览器安装命令加上 `--with-deps`。
+
+```bash
+npm run assets
+python -m mkdocs build --strict
+python scripts/check_site.py
+python -m unittest discover -s tests
+npm test
+npx playwright install chromium
+npm run test:browser
+```
+
+也可以将环境变量 `PLAYWRIGHT_CHROMIUM_CHANNEL` 设为 `chrome`，使用本机已安装的 Chrome 运行浏览器测试。
+
+- 严格构建检查导航和 Markdown 引用，站点检查器验证构建产物里的站内链接、锚点、资源和 36 节课的搜索索引条目。
+- Python 测试执行已开放课程的代码块和 Notebook 代码单元。JavaScript 单元测试核对分词、评分、参数边界和零向量。
+- Chromium 测试从 `/fun-search/` 子路径访问站点，覆盖中文搜索、学习进度、上一课与下一课、代码复制、测验解析、三个实验、公式、图表、主题切换和手机宽度。
+- 更新课文时逐条打开外部文献，核对作者、标题、年份与正文中的结论。外部来源检查随内容审阅执行。
+
+## GitHub Pages 部署
+
+1. 在仓库的 **Settings → Pages** 中，将 **Build and deployment → Source** 设为 **GitHub Actions**。
+2. 合并到 `main`。也可以在 **Actions → Build and deploy Fun-Search** 手动运行，分支选择 `main`。
+3. 等待 `build` 和 `deploy` 作业通过。从 `github-pages` 环境打开部署地址。
+
+工作流在 PR 上构建和测试。`main` 通过验证后，会把 `site/` 作为 Pages 工件发布。若发布目标使用不同仓库名或自定义域名，更新 `mkdocs.yml` 的 `site_url`、`repo_url`、`repo_name`、`edit_uri`，以及 `scripts/check_site.py` 和 `playwright.config.mjs` 的站点地址与路径。
+
+[部署工作流](.github/workflows/pages.yml) · [GitHub Pages 自定义工作流文档](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+
+## 更新课程
+
+用 [课程模板](templates/lesson.md) 补充待更新课程，依照 [AGENTS.md](AGENTS.md) 检查手算、代码与引用。顶部导航和模块顺序由 `mkdocs.yml` 维护，已开放状态与阅读时间来自每课的 Markdown 元数据。
+
+技术书籍式阅读结构参考 Datawhale 的 Fun-Rec。Fun-Search 的课程、样例和实现围绕合成旅游项目独立编写。 [Fun-Rec](https://datawhalechina.github.io/fun-rec/index.html)
