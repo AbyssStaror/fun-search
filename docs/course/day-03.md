@@ -2,8 +2,8 @@
 lesson:
   day: 3
   status: ready
-  minutes: 13
-  summary: 从词频和文档频率推导查询得分，核对排名与逐词贡献。
+  minutes: 14
+  summary: 从词频和文档频率推导得分，手算同一批商品如何随查询重新排序。
 ---
 
 # Day 3 · TF-IDF
@@ -45,6 +45,10 @@ $$
 
 中间步骤显示三位小数，合计使用未舍入的值。如果查询改成「酒店 酒店」，本课的查询去重规则使两次输入与一次输入同分。商品里的重复词项仍会改变 TF。
 
+### 加一个词，第一名会变吗
+
+只搜「酒店」时，T01 和 T03 的分数分别约为 2.575 和 1.288。接着搜「泳池 酒店」。「泳池」只在 T03 出现一次，IDF 约为 1.693，T03 的总分升到 2.981。T01 没命中「泳池」，保持 2.575，因此两件商品交换名次。手算时先标出每件商品命中的查询词，再分别乘 TF 和 IDF。
+
 ## Python 实现
 
 只沿查询词的倒排列表累加分数。排序用商品 ID 固定平分时的顺序，让同一个查询在测试中可重复。
@@ -52,7 +56,7 @@ $$
 ```python
 from collections import Counter
 from math import log
-from examples.travel_search import build_index, load_catalog
+from examples.travel_search import build_index, load_catalog, rank_lexical
 
 catalog = load_catalog()
 postings = build_index(catalog)
@@ -65,6 +69,13 @@ for term in dict.fromkeys(["西湖", "酒店"]):
         score_by_id[doc_id] += tf * idf
 
 print(score_by_id.most_common())  # T01 ≈ 4.269，T03 ≈ 1.288
+
+assert rank_lexical(catalog, ["酒店"], "tfidf")[0][0] == "T01"
+pool_ranking = rank_lexical(catalog, ["泳池", "酒店"], "tfidf")
+assert [(doc_id, round(score, 3)) for doc_id, score in pool_ranking] == [
+    ("T03", 2.981),
+    ("T01", 2.575),
+]
 ```
 
 试着在 [TF-IDF 实验](../labs.md#tf-idf) 输入「西湖 酒店」或「泳池」。观察 DF 和逐词贡献，再输入一个库外词看零匹配。实验表保留零分商品便于对照，MVP 的词项召回只输出命中的候选。
