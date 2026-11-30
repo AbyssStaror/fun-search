@@ -83,6 +83,8 @@ npm run test:browser
 
 工作流在 PR 上构建和测试。`main` 通过验证后，会把 `site/` 作为 Pages 工件发布。若发布目标使用不同仓库名或自定义域名，更新 `mkdocs.yml` 的 `site_url`、`repo_url`、`repo_name`、`edit_uri`，以及 `scripts/check_site.py` 和 `playwright.config.mjs` 的站点地址与路径。
 
+CI 固定使用 Ubuntu 24.04，以匹配锁定版本的 Playwright 和 Chromium。升级 Playwright 时同时复核运行镜像。
+
 [部署工作流](.github/workflows/pages.yml) · [GitHub Pages 自定义工作流文档](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 
 ## 更新课程
