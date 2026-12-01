@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDays = 9;
+const publishedDays = 10;
 const totalDays = 36;
 
 test("home preview uses live BM25 and lists all seven modules", async ({ page }) => {
@@ -35,7 +35,7 @@ test("progress survives reload and other tabs, and pending lessons are labelled"
   await expect(page.locator(".fs-directory-group li")).toHaveCount(totalDays);
   await expect(page.locator("[data-lesson-state='1']")).toBeVisible();
   await expect(page.getByText("待更新", { exact: true })).toHaveCount(totalDays - publishedDays);
-  await page.getByRole("link", { name: /Day 10 负采样/ }).click();
+  await page.getByRole("link", { name: /Day 11 ANN 与召回率/ }).click();
   await expect(page.locator(".admonition-title")).toHaveText("待更新");
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
   await page.goto("course/day-01/");
@@ -145,6 +145,44 @@ test("Day 9 and its supplement are linked and render the imported material", asy
   await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-10\/$/);
 });
 
+test("Day 10 links to its LogQ supplement and the optional reading expands", async ({ page }) => {
+  await page.goto("course/");
+  const directory = page.locator(".fs-directory-group");
+  await expect(directory.getByRole("link", { name: /Day 10\.1 LogQ Correction/ })).toHaveAttribute("href", /day-10-1\/$/);
+  await directory.getByRole("link", { name: /Day 10 负采样/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 10：双塔模型的负样本策略");
+  await expect(page.locator(".fs-diagram svg")).toContainText("实际正样本");
+  await expect(page.locator(".md-content article")).not.toContainText(/\uE200/);
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(1);
+
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 10.1");
+  await expect(page.getByRole("heading", { name: /手算一次/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Yi 等，RecSys 2019/ }).first()).toHaveAttribute(
+    "href", "https://storage.googleapis.com/gweb-research2023-media/pubtools/5716.pdf"
+  );
+  const paper = page.locator("details").filter({ has: page.locator("summary", { hasText: "展开论文进阶" }) });
+  const experiment = page.locator("details").filter({ has: page.locator("summary", { hasText: "展开实验设计" }) });
+  for (const section of [paper, experiment]) {
+    await expect(section).not.toHaveAttribute("open", "");
+    await section.locator("summary").click();
+    await expect(section).toHaveAttribute("open", "");
+  }
+  await expect(paper.getByRole("heading", { name: /正样本和负样本的采样机制不同/ })).toBeVisible();
+  await expect(paper.getByRole("link", { name: /Khrylchenko 等，RecSys 2025/ }).first()).toHaveAttribute(
+    "href", "https://arxiv.org/html/2507.09331v1"
+  );
+  await expect(experiment.getByText("示意实验维度，不代表实际实验结果。", { exact: true })).toBeVisible();
+  await expect(experiment.getByText("长尾商品（Recall@50）", { exact: true })).toBeVisible();
+  await expect(page.locator(".md-content article")).not.toContainText(/\uE200/);
+  await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
+  await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
+  await expect(page.locator("mjx-merror")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-10\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-11\/$/);
+});
+
 test("Mermaid renders and the theme persists", async ({ page }) => {
   await page.goto("course/day-01/");
   await expect(page.locator(".fs-diagram svg")).toBeVisible();
@@ -159,7 +197,8 @@ test("Mermaid renders and the theme persists", async ({ page }) => {
 
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/", "labs/"]) {
+  for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
+    "course/day-10/", "course/day-10-1/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
