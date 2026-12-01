@@ -23,6 +23,13 @@
                 <span class="fs-directory-state fs-muted">待更新</span>
               {% endif %}
             </a>
+            {% for supplement in lesson.supplements %}
+              <a href="{{ supplement.url | url }}">
+                <span class="fs-directory-day">{{ supplement.day_label }}</span>
+                <span class="fs-directory-title"><strong>{{ supplement.title }}</strong></span>
+                <span class="fs-directory-state fs-muted">补充课</span>
+              </a>
+            {% endfor %}
           </li>
         {% endfor %}
       </ul>

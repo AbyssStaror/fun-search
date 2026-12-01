@@ -17,6 +17,16 @@ def on_env(env, config, files):
         for item in items:
             (title, path), = item.items()
             page = files.get_file_from_path(path).page
+            supplement_of = page.meta.get("supplement_of")
+            if supplement_of is not None:
+                if not lessons or lessons[-1]["day"] != supplement_of:
+                    raise PluginError(f"{path}: place the supplement after its lesson")
+                day_label, _, heading = title.partition(" · ")
+                lessons[-1].setdefault("supplements", []).append(
+                    {"day_label": day_label, "title": heading, "url": page.url}
+                )
+                continue
+
             lesson = page.meta.get("lesson", {})
             if (
                 lesson.get("day") != expected_day

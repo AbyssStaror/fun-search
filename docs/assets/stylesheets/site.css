@@ -102,6 +102,15 @@
   min-width: min(100%, 18rem);
 }
 
+.fs-diagram .line-plot-0 path {
+  stroke: var(--fs-accent);
+  stroke-width: 2px;
+}
+
+.md-typeset .fs-chat-title {
+  text-wrap: balance;
+}
+
 .md-typeset pre.travel-diagram[hidden],
 .fs-diagram[hidden] {
   display: none;
