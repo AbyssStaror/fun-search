@@ -73,6 +73,7 @@ validation:
 
 hooks:
   - scripts/course.py
+  - scripts/chat_markdown.py
 
 extra_css:
   - assets/stylesheets/site.css
@@ -95,7 +96,8 @@ nav:
       - 向量与混合召回:
           - Day 7 · Embedding 与余弦相似度: course/day-07.md
           - Day 8 · 双塔模型: course/day-08.md
-          - Day 9 · InfoNCE: course/day-09.md
+          - Day 9 · 双塔训练样本与 InfoNCE: course/day-09.md
+          - Day 9.1 · Softmax 与 Cross-Entropy 的代码实现: course/day-09-1.md
           - Day 10 · 负采样: course/day-10.md
           - Day 11 · ANN 与召回率: course/day-11.md
           - Day 12 · HNSW: course/day-12.md

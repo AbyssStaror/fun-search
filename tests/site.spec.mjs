@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+const publishedDays = 9;
+const totalDays = 36;
+
 test("home preview uses live BM25 and lists all seven modules", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("动手学搜索");
@@ -26,24 +29,24 @@ test("progress survives reload and other tabs, and pending lessons are labelled"
   await expect(complete).toBeChecked();
 
   await page.goto("./");
-  await expect(page.locator("[data-progress-count]")).toHaveText("1 / 8 节");
+  await expect(page.locator("[data-progress-count]")).toHaveText("1 / " + publishedDays + " 节");
   await expect(page.getByRole("link", { name: "继续 Day 2" })).toHaveAttribute("href", /day-02\/$/);
   await page.goto("course/");
-  await expect(page.locator(".fs-directory-group li")).toHaveCount(36);
+  await expect(page.locator(".fs-directory-group li")).toHaveCount(totalDays);
   await expect(page.locator("[data-lesson-state='1']")).toBeVisible();
-  await expect(page.getByText("待更新", { exact: true })).toHaveCount(28);
-  await page.getByRole("link", { name: /Day 9 InfoNCE/ }).click();
+  await expect(page.getByText("待更新", { exact: true })).toHaveCount(totalDays - publishedDays);
+  await page.getByRole("link", { name: /Day 10 负采样/ }).click();
   await expect(page.locator(".admonition-title")).toHaveText("待更新");
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
   await page.goto("course/day-01/");
   await complete.uncheck();
   await page.goto("./");
-  await expect(page.locator("[data-progress-count]")).toHaveText("0 / 8 节");
+  await expect(page.locator("[data-progress-count]")).toHaveText("0 / " + publishedDays + " 节");
 
   const lessonInAnotherTab = await context.newPage();
   await lessonInAnotherTab.goto("course/day-02/");
   await lessonInAnotherTab.getByRole("checkbox", { name: "标为已完成" }).check();
-  await expect(page.locator("[data-progress-count]")).toHaveText("1 / 8 节");
+  await expect(page.locator("[data-progress-count]")).toHaveText("1 / " + publishedDays + " 节");
 });
 
 test("Chinese search finds a lesson from the Pages subpath", async ({ page }) => {
@@ -111,7 +114,7 @@ test("cosine experiment moves vectors and handles limiting cases", async ({ page
   await expect(result).toContainText("1.000");
 });
 
-for (let day = 1; day <= 8; day += 1) {
+for (let day = 1; day <= publishedDays; day += 1) {
   test("MathJax renders every formula on Day " + day, async ({ page }) => {
     await page.goto("course/day-" + String(day).padStart(2, "0") + "/");
     await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
@@ -119,6 +122,28 @@ for (let day = 1; day <= 8; day += 1) {
     await expect(page.locator("mjx-merror")).toHaveCount(0);
   });
 }
+
+test("Day 9 and its supplement are linked and render the imported material", async ({ page }) => {
+  await page.goto("course/");
+  const directory = page.locator(".fs-directory-group");
+  await expect(directory.getByRole("link", { name: /Day 9\.1 Softmax/ })).toHaveAttribute("href", /day-09-1\/$/);
+  await directory.getByRole("link", { name: /Day 9 双塔训练样本与 InfoNCE/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 9：双塔模型的训练样本与 Loss");
+  await expect(page.locator(".fs-diagram svg")).toHaveCount(3);
+  await expect(page.locator(".fs-diagram svg").filter({ hasText: "BPR Loss" })).toBeVisible();
+  await expect(page.locator(".md-content article")).not.toContainText("genui");
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(1);
+
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 9.1");
+  await expect(page.getByRole("heading", { name: /手写 Forward \+ Backward/ })).toBeVisible();
+  await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
+  await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
+  await expect(page.locator("mjx-merror")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-09\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-10\/$/);
+});
 
 test("Mermaid renders and the theme persists", async ({ page }) => {
   await page.goto("course/day-01/");
@@ -134,7 +159,7 @@ test("Mermaid renders and the theme persists", async ({ page }) => {
 
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["./", "course/", "course/day-04/", "labs/"]) {
+  for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
