@@ -1,14 +1,17 @@
-"""Render accessible figures and headings from verbatim Markdown exports."""
+"""Adapt headings, figures, and references in verbatim Markdown exports."""
 
 from html import escape
 import json
 import math
 import re
+from textwrap import indent
 from xml.etree import ElementTree
 
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})([^\n]*)\n(.*?)^ {0,3}\1[ \t]*(?=\n|$)", re.M | re.S)
 CHART = re.compile(r"^\ue200genui\ue202([^\r\n]+)\ue201$", re.M)
+MARKER = re.compile(r"\ue200(cite|url|image_group)\ue202([^\ue201]+)\ue201")
+SECTION = re.compile(FENCE.pattern + r"|^(?P<level>#{1,6}) (?P<heading>[^\n]+)$", re.M | re.S)
 WIDGET_VALUE = re.compile(r"^# ([0-9][0-9.,×% ]*|%|Loss = [0-9.]+)$", re.M)
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
 SVG_TAGS = {SVG_NAMESPACE + name for name in ("svg", "path", "rect", "text")}
@@ -48,10 +51,16 @@ def render_chart(match):
     try:
         chart = json.loads(match[1])["charts_widget_v2"]["content"]
         (series,) = chart["series"]
-        if chart["chartType"] != "line":
-            return match[0]
         labels = [str(point[chart["xKey"]]) for point in chart["data"]]
         scores = [float(point[series["dataKey"]]) for point in chart["data"]]
+        if chart["chartType"] == "bar" and scores and not any(scores):
+            description = chart.get("meta", {}).get("description")
+            if description:
+                return description + "\n\n" + "\n".join(
+                    f"- {label}（{series['label']}）" for label in labels
+                )
+        if chart["chartType"] != "line":
+            return match[0]
         top = math.ceil(max(scores))
     except (KeyError, TypeError, ValueError, OverflowError):
         return match[0]
@@ -69,16 +78,59 @@ def render_chart(match):
     ))
 
 
+def render_marker(match, references):
+    kind, data = match.groups()
+    if kind == "image_group":
+        return ""
+    if kind == "url":
+        label, _, citation_id = data.partition("\ue202")
+        source = references.get(citation_id)
+        return f"[{label}]({source[1]})" if source else label
+
+    sources = dict.fromkeys(
+        references[citation_id]
+        for citation_id in data.split("\ue202")
+        if citation_id in references
+    )
+    return "".join(f" [{title}]({url})" for title, url in sources)
+
+
+def fold_sections(markdown, optional, level):
+    sections = [
+        match for match in SECTION.finditer(markdown)
+        if match["level"] and len(match["level"]) <= level
+    ]
+    parts = []
+    start = 0
+    for index, section in enumerate(sections):
+        label = optional.get(section["heading"])
+        if not label:
+            continue
+        end = sections[index + 1].start() if index + 1 < len(sections) else len(markdown)
+        body = markdown[section.end():end].strip("\n")
+        parts.append(markdown[start:section.end()])
+        parts.append(f'\n\n??? note "{label}"\n{indent(body, "    ")}\n\n')
+        start = end
+    parts.append(markdown[start:])
+    return "".join(parts)
+
+
 def on_page_markdown(markdown, page, config, files):
     if not page.meta.get("chat_markdown"):
         return markdown
 
     supplement = page.meta.get("supplement_of") is not None
+    references = {
+        citation_id: (source["title"], source["url"])
+        for source in page.meta.get("chat_references", ())
+        for citation_id in source["ids"]
+    }
 
     def format_prose(prose):
         prose = WIDGET_VALUE.sub(r"**\1**", prose)
         if supplement:
             prose = re.sub(r"^(#{1,5})(?= )", r"#\1", prose, flags=re.M)
+        prose = MARKER.sub(lambda match: render_marker(match, references), prose)
         return CHART.sub(render_chart, prose)
 
     parts = [f"# {page.title} {{ .fs-chat-title }}\n\n"] if supplement else []
@@ -91,4 +143,6 @@ def on_page_markdown(markdown, page, config, files):
         parts.append(block)
         start = fence.end()
     parts.append(format_prose(markdown[start:]))
-    return "".join(parts)
+    rendered = "".join(parts)
+    optional = page.meta.get("chat_optional_sections")
+    return fold_sections(rendered, optional, 3 if supplement else 2) if optional else rendered
