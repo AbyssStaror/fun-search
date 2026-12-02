@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15];
+const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15];
 const publishedDays = publishedDayNumbers.length;
 const totalDays = 36;
 
@@ -36,7 +36,7 @@ test("progress survives reload and other tabs, and pending lessons are labelled"
   await expect(page.locator(".fs-directory-group li")).toHaveCount(totalDays);
   await expect(page.locator("[data-lesson-state='1']")).toBeVisible();
   await expect(page.getByText("待更新", { exact: true })).toHaveCount(totalDays - publishedDays);
-  await page.getByRole("link", { name: /Day 11 ANN 与召回率/ }).click();
+  await page.getByRole("link", { name: /Day 12 HNSW/ }).click();
   await expect(page.locator(".admonition-title")).toHaveText("待更新");
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
   await page.goto("course/day-01/");
@@ -233,7 +233,7 @@ test("Mermaid renders and the theme persists", async ({ page }) => {
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
-    "course/day-10/", "course/day-10-1/", "course/day-14/", "course/day-15/",
+    "course/day-10/", "course/day-10-1/", "course/day-11/", "course/day-14/", "course/day-15/",
     "course/day-15-5/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
