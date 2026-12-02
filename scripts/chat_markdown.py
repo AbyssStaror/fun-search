@@ -135,15 +135,27 @@ def render_labs(markdown, labs, partials):
     return markdown
 
 
+def render_attribution_flows(markdown, partials):
+    before, start, remainder = markdown.partition("\n\n**直接行为链归因**\n\n")
+    old_flows, end, after = remainder.partition("\n\n两类归因信号存在以下差异：")
+    if not start or not end or "**间接关联归因**" not in old_flows:
+        raise PluginError("Could not locate the attribution flows in the original Markdown")
+    flows = (partials / "attribution-flows.html").read_text(encoding="utf-8").strip()
+    return f"{before}\n\n{flows}{end}{after}"
+
+
 def on_page_markdown(markdown, page, config, files):
     if not page.meta.get("chat_markdown"):
         return markdown
 
     supplement = page.meta.get("supplement_of") is not None
     add_title = supplement and not markdown.lstrip().startswith("# ")
+    partials = Path(config.theme.custom_dir) / "partials"
+    if page.meta.get("chat_attribution_flows"):
+        markdown = render_attribution_flows(markdown, partials)
     labs = page.meta.get("chat_labs")
     if labs:
-        markdown = render_labs(markdown, labs, Path(config.theme.custom_dir) / "partials")
+        markdown = render_labs(markdown, labs, partials)
     references = {
         citation_id: (source["title"], source["url"])
         for source in page.meta.get("chat_references", ())

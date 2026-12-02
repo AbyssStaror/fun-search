@@ -239,6 +239,15 @@ test("the evaluation and ranking lessons lead to the attribution supplement", as
   await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
   await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
   await expect(page.locator("mjx-merror")).toHaveCount(0);
+  const flows = page.locator("#attribution-flows");
+  const direct = flows.getByRole("figure", { name: "强归因 · 直接行为链归因" });
+  await expect(direct.getByRole("listitem")).toHaveText(["曝光", "点击", "购买"]);
+  await expect(direct).toContainText("同一条行为链");
+  const indirect = flows.getByRole("figure", { name: "弱归因 · 间接关联归因" });
+  await expect(indirect.getByRole("listitem")).toHaveCount(3);
+  await expect(indirect.getByRole("listitem").nth(1)).toContainText("同用户、同商品");
+  await expect(indirect.getByRole("listitem").nth(1)).toContainText("订单在窗口内");
+  await expect(page.locator('.fs-diagram svg[viewBox="0 0 80 12"]')).toHaveCount(0);
   await expect(page.locator(".fs-diagram svg").filter({ hasText: "窗口未结束" })).toBeVisible();
   await expect(page.locator(".fs-diagram svg").filter({ hasText: "Feature Window" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /今日可选思考题/ })).toBeVisible();
