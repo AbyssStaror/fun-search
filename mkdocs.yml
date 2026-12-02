@@ -101,7 +101,9 @@ nav:
           - Day 10 · 负采样: course/day-10.md
           - Day 10.1 · LogQ Correction 与采样偏差: course/day-10-1.md
           - Day 11 · ANN 与召回率: course/day-11.md
-          - Day 12 · HNSW: course/day-12.md
+          - Day 12 · HNSW 原理与工程选型: course/day-12.md
+          - Day 12.5 · 向量索引的构建、更新与版本管理: course/day-12-5.md
+          - Day 12.6 · IVF-PQ、Faiss 与向量数据库: course/day-12-6.md
           - Day 13 · 混合召回与 RRF: course/day-13.md
       - 排序与评估:
           - Day 14 · 召回与排序评估: course/day-14.md
