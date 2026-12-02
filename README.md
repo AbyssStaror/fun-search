@@ -4,7 +4,7 @@
 
 [进入课程网站](https://abyssstaror.github.io/fun-search/) · [课程目录](docs/course/index.md) · [算法实验](docs/labs.md) · [Travel Search MVP](docs/project.md)
 
-站点使用 Material for MkDocs。MathJax 和 Mermaid 资源随构建产物一起部署。三个浏览器实验分别演示 TF-IDF、BM25 和向量余弦相似度，学习进度保存在当前浏览器的 localStorage。
+站点使用 Material for MkDocs。MathJax 和 Mermaid 资源随构建产物一起部署。算法实验页演示 TF-IDF、BM25 和向量余弦相似度，Day 15.5 提供归因窗口模拟与离线指标实验。学习进度保存在当前浏览器的 localStorage。
 
 ## 本地启动
 
@@ -71,8 +71,8 @@ npm run test:browser
 也可以将环境变量 `PLAYWRIGHT_CHROMIUM_CHANNEL` 设为 `chrome`，使用本机已安装的 Chrome 运行浏览器测试。
 
 - 严格构建检查导航和 Markdown 引用，站点检查器验证构建产物里的站内链接、锚点、资源和 36 节课的搜索索引条目。
-- Python 测试执行可独立运行的标准库课文代码块和 Notebook 代码单元。Day 11、12.6 的 Faiss 实验和 Day 15 的排序训练可按课文安装可选依赖后运行。JavaScript 单元测试核对分词、评分、参数边界和零向量。
-- Chromium 测试从 `/fun-search/` 子路径访问站点，覆盖中文搜索、学习进度、上一课与下一课、代码复制、测验解析、三个实验、公式、图表、主题切换和手机宽度。
+- Python 测试执行可独立运行的标准库课文代码块和 Notebook 代码单元。Day 11、12.6 的 Faiss 实验和 Day 15 的排序训练可按课文安装可选依赖后运行。JavaScript 单元测试核对分词、评分、参数边界、零向量、归因窗口与排序指标。
+- Chromium 测试从 `/fun-search/` 子路径访问站点，覆盖中文搜索、学习进度、上一课与下一课、代码复制、测验解析、交互实验、公式、图表、主题切换和手机宽度。
 - 更新课文时逐条打开外部文献，核对作者、标题、年份与正文中的结论。外部来源检查随内容审阅执行。
 
 ## GitHub Pages 部署
