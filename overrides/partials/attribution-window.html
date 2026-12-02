@@ -1,0 +1,32 @@
+<div class="fs-lab fs-attribution-lab" role="region" aria-labelledby="attribution-window"
+     data-attribution-lab="window" data-order-hour="16" data-order-amount="399">
+  <p class="fs-attribution-order">订单时间：16:00 · 订单金额：399元</p>
+  <fieldset class="fs-attribution-controls" disabled>
+    <legend>归因时间窗口</legend>
+    <div class="fs-attribution-options">
+      <label><input type="radio" name="attribution-window" value="1"><span>1小时</span></label>
+      <label><input type="radio" name="attribution-window" value="3"><span>3小时</span></label>
+      <label><input type="radio" name="attribution-window" value="6" checked><span>6小时</span></label>
+      <label><input type="radio" name="attribution-window" value="24"><span>24小时</span></label>
+    </div>
+  </fieldset>
+  <ul class="fs-attribution-events" role="list" aria-label="曝光记录">
+    <li data-exposure-hour="9" data-in-window="false">
+      <span><strong>E1 · 09:00</strong><small>距下单 7 小时</small></span>
+      <span data-attribution-status>窗口外</span>
+    </li>
+    <li data-exposure-hour="11" data-in-window="true">
+      <span><strong>E2 · 11:00</strong><small>距下单 5 小时</small></span>
+      <span data-attribution-status>纳入候选</span>
+    </li>
+    <li data-exposure-hour="14" data-in-window="true">
+      <span><strong>E3 · 14:00</strong><small>距下单 2 小时 · 有点击</small></span>
+      <span data-attribution-status>纳入候选</span>
+    </li>
+  </ul>
+  <dl class="fs-attribution-stats" aria-live="polite" aria-atomic="true">
+    <div><dt>候选归因关系</dt><dd data-attribution-result="count">2 条</dd></div>
+    <div><dt>直接 JOIN 后累计金额</dt><dd data-attribution-result="joinedAmount">¥798</dd></div>
+  </dl>
+  <noscript>启用 JavaScript 后可切换归因窗口。</noscript>
+</div>

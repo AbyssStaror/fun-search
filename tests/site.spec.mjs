@@ -235,15 +235,58 @@ test("the evaluation and ranking lessons lead to the attribution supplement", as
   await expect(page.locator(".md-content article")).not.toContainText(/\uE200/);
 
   await page.locator(".md-footer__link--next").click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 15.5");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 15.5 — 排序监督信号与订单归因工程");
   await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
   await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
   await expect(page.locator("mjx-merror")).toHaveCount(0);
-  await page.locator("details.question summary").first().click();
-  await expect(page.locator("details.question[open]").first()).toContainText("17 分钟");
+  await expect(page.locator(".fs-diagram svg").filter({ hasText: "窗口未结束" })).toBeVisible();
+  await expect(page.locator(".fs-diagram svg").filter({ hasText: "Feature Window" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /今日可选思考题/ })).toBeVisible();
+  await expect(page.locator(".md-content article")).not.toContainText("Current selection unavailable.");
   await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-15\/$/);
   await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-16\/$/);
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+});
+
+test("the attribution window updates candidate rows and the join total", async ({ page }) => {
+  await page.goto("course/day-15-5/#attribution-window");
+  const lab = page.getByRole("region", { name: /归因窗口模拟器/ });
+  await expect(lab.getByRole("radio", { name: "6小时", exact: true })).toBeChecked();
+  await expect(lab).toContainText("距下单 2 小时 · 有点击");
+  await expect(lab.locator("[data-attribution-result]")).toHaveText(["2 条", "¥798"]);
+
+  for (const [window, count, amount, statuses] of [
+    ["1小时", "0 条", "¥0", ["窗口外", "窗口外", "窗口外"]],
+    ["3小时", "1 条", "¥399", ["窗口外", "窗口外", "纳入候选"]],
+    ["6小时", "2 条", "¥798", ["窗口外", "纳入候选", "纳入候选"]],
+    ["24小时", "3 条", "¥1,197", ["纳入候选", "纳入候选", "纳入候选"]],
+  ]) {
+    await lab.getByRole("radio", { name: window, exact: true }).check();
+    await expect(lab.locator("[data-attribution-result]")).toHaveText([count, amount]);
+    await expect(lab.locator("[data-attribution-status]")).toHaveText(statuses);
+  }
+});
+
+test("changing attribution labels recalculates ranking metrics with fixed scores", async ({ page }) => {
+  await page.goto("course/day-15-5/#attribution-metrics");
+  const lab = page.getByRole("region", { name: /归因口径与离线指标实验/ });
+  const scores = lab.locator("[data-model-score]");
+  const labels = lab.locator("[data-current-label]");
+  const metrics = lab.locator("[data-attribution-result]");
+  const strong = lab.getByRole("radio", { name: "仅强归因" });
+  await expect(strong).toBeChecked();
+  await expect(metrics).toHaveText(["2", "0.6667", "0.6131", "50.0%"]);
+  await expect(labels).toHaveText(["1", "0", "0", "1", "0"]);
+  await expect(scores).toHaveText(["0.95", "0.80", "0.60", "0.40", "0.20"]);
+
+  await strong.press("ArrowRight");
+  await expect(lab.getByRole("radio", { name: "扩展归因" })).toBeChecked();
+  await expect(metrics).toHaveText(["3", "0.8333", "0.7654", "66.7%"]);
+  await expect(labels).toHaveText(["1", "1", "0", "1", "0"]);
+  await expect(scores).toHaveText(["0.95", "0.80", "0.60", "0.40", "0.20"]);
+
+  await strong.check();
+  await expect(metrics).toHaveText(["2", "0.6667", "0.6131", "50.0%"]);
 });
 
 test("Mermaid renders and the theme persists", async ({ page }) => {

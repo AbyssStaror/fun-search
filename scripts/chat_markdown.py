@@ -3,9 +3,12 @@
 from html import escape
 import json
 import math
+from pathlib import Path
 import re
 from textwrap import indent
 from xml.etree import ElementTree
+
+from mkdocs.exceptions import PluginError
 
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})([^\n]*)\n(.*?)^ {0,3}\1[ \t]*(?=\n|$)", re.M | re.S)
@@ -14,12 +17,17 @@ MARKER = re.compile(r"\ue200(cite|url|image_group)\ue202([^\ue201]+)\ue201")
 SECTION = re.compile(FENCE.pattern + r"|^(?P<level>#{1,6}) (?P<heading>[^\n]+)$", re.M | re.S)
 WIDGET_VALUE = re.compile(r"^# ([0-9][0-9.,×% ]*|%|Loss = [0-9.]+)$", re.M)
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
-SVG_TAGS = {SVG_NAMESPACE + name for name in ("svg", "path", "rect", "text")}
+SVG_TAGS = {SVG_NAMESPACE + name for name in ("svg", "line", "path", "rect", "text")}
 SVG_ATTRIBUTES = {
     "viewBox", "width", "height", "d", "fill", "fill-opacity", "stroke",
-    "stroke-opacity", "x", "y", "rx", "font-size", "font-weight", "text-anchor",
+    "stroke-opacity", "stroke-width", "stroke-dasharray", "x", "y", "rx",
+    "x1", "y1", "x2", "y2", "font-size", "font-weight", "text-anchor",
 }
 SVG_COLOR = re.compile(r"(?:none|currentColor|#[0-9a-fA-F]{3,8})")
+CHAT_LABS = {
+    "attribution-window": ("归因窗口模拟器", "这是去重前的模拟结果。"),
+    "attribution-metrics": ("归因口径与离线指标实验", "切换归因口径，模型分数完全不变"),
+}
 
 
 def render_svg(source):
@@ -115,11 +123,27 @@ def fold_sections(markdown, optional, level):
     return "".join(parts)
 
 
+def render_labs(markdown, labs, partials):
+    for lab in labs:
+        title, following = CHAT_LABS[lab]
+        before, heading, remainder = markdown.partition(f"## {title}\n\n")
+        placeholder, description, after = remainder.partition(following)
+        if not heading or not description or "Current selection unavailable." not in placeholder:
+            raise PluginError(f"Could not locate the original Markdown for {lab}")
+        panel = (partials / f"{lab}.html").read_text(encoding="utf-8").strip()
+        markdown = f"{before}## {title} {{ #{lab} }}\n\n{panel}\n\n{description}{after}"
+    return markdown
+
+
 def on_page_markdown(markdown, page, config, files):
     if not page.meta.get("chat_markdown"):
         return markdown
 
     supplement = page.meta.get("supplement_of") is not None
+    add_title = supplement and not markdown.lstrip().startswith("# ")
+    labs = page.meta.get("chat_labs")
+    if labs:
+        markdown = render_labs(markdown, labs, Path(config.theme.custom_dir) / "partials")
     references = {
         citation_id: (source["title"], source["url"])
         for source in page.meta.get("chat_references", ())
@@ -128,12 +152,12 @@ def on_page_markdown(markdown, page, config, files):
 
     def format_prose(prose):
         prose = WIDGET_VALUE.sub(r"**\1**", prose)
-        if supplement:
+        if add_title:
             prose = re.sub(r"^(#{1,5})(?= )", r"#\1", prose, flags=re.M)
         prose = MARKER.sub(lambda match: render_marker(match, references), prose)
         return CHART.sub(render_chart, prose)
 
-    parts = [f"# {page.title} {{ .fs-chat-title }}\n\n"] if supplement else []
+    parts = [f"# {page.title} {{ .fs-chat-title }}\n\n"] if add_title else []
     start = 0
     for fence in FENCE.finditer(markdown):
         parts.append(format_prose(markdown[start:fence.start()]))

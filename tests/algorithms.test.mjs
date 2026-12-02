@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { cosine, rankLexical, tokenize } from "../docs/assets/javascripts/algorithms.mjs";
+import { evaluateAttributionRanking, evaluateWindow } from "../docs/assets/javascripts/attribution-labs.mjs";
 
 const catalog = JSON.parse(await readFile(new URL("../docs/assets/data/catalog.json", import.meta.url), "utf8"));
 const approximate = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, String(actual));
@@ -45,4 +46,28 @@ test("cosine handles orthogonality, scaling, negative scores, and undefined inpu
   assert.equal(cosine([0, 0], [1, 0]), null);
   assert.throws(() => cosine([1, 2], [1]), RangeError);
   assert.throws(() => cosine([NaN], [1]), RangeError);
+});
+
+test("attribution windows include their boundary and exclude future exposures", () => {
+  const hits = evaluateWindow([9, 11, 14, 16, 17], 16, 399, 5);
+  assert.deepEqual(hits, {
+    matches: [false, true, true, true, false],
+    count: 3,
+    joinedAmount: 1197,
+  });
+});
+
+test("attribution metrics handle ties and undefined AUC", () => {
+  const ranked = evaluateAttributionRanking([
+    { score: .8, label: 1 },
+    { score: .9, label: 0 },
+    { score: .8, label: 0 },
+    { score: .7, label: 0 },
+  ], 2);
+  approximate(ranked.auc, .5);
+  approximate(ranked.ndcg, 1 / Math.log2(3));
+  assert.equal(ranked.recall, 1);
+
+  const noPositives = evaluateAttributionRanking([{ score: .5, label: 0 }]);
+  assert.deepEqual(noPositives, { positiveCount: 0, auc: null, ndcg: 0, recall: 0 });
 });

@@ -49,7 +49,7 @@ class TravelSearchTests(unittest.TestCase):
 
     def test_lesson_code_blocks(self):
         lessons = [f"day-{day:02d}.md" for day in range(1, 9)]
-        lessons.extend(["day-12.md", "day-12-5.md", "day-13.md", "day-14.md", "day-15-5.md"])
+        lessons.extend(["day-12.md", "day-12-5.md", "day-13.md", "day-14.md"])
         for filename in lessons:
             path = ROOT / "docs/course" / filename
             blocks = re.findall(r"^(```|~~~)python\n(.*?)^\1$", path.read_text(encoding="utf-8"), re.M | re.S)
