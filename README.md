@@ -1,6 +1,6 @@
 # Fun-Search · 搜索算法实践
 
-用旅游商品搜索学习倒排索引、查询理解、向量召回、排序评估、LLM 搜索、Agentic Search 和生成式检索。课程共 36 天，目前开放 Day 1–10 和 Day 14–15。补充课讲解 Softmax 与交叉熵（Day 9.1）、LogQ 校正（Day 10.1）和订单归因（Day 15.5）。Day 11–13 和 Day 16–36 标注为「待更新」。
+用旅游商品搜索学习倒排索引、查询理解、向量召回、排序评估、LLM 搜索、Agentic Search 和生成式检索。课程共 36 天，目前开放 Day 1–11 和 Day 14–15。补充课讲解 Softmax 与交叉熵（Day 9.1）、LogQ 校正（Day 10.1）和订单归因（Day 15.5）。Day 12–13 和 Day 16–36 标注为「待更新」。
 
 [进入课程网站](https://abyssstaror.github.io/fun-search/) · [课程目录](docs/course/index.md) · [算法实验](docs/labs.md) · [Travel Search MVP](docs/project.md)
 
@@ -71,7 +71,7 @@ npm run test:browser
 也可以将环境变量 `PLAYWRIGHT_CHROMIUM_CHANNEL` 设为 `chrome`，使用本机已安装的 Chrome 运行浏览器测试。
 
 - 严格构建检查导航和 Markdown 引用，站点检查器验证构建产物里的站内链接、锚点、资源和 36 节课的搜索索引条目。
-- Python 测试执行可独立运行的标准库课文代码块和 Notebook 代码单元。Day 15 的排序训练可按课文安装可选依赖后运行。JavaScript 单元测试核对分词、评分、参数边界和零向量。
+- Python 测试执行可独立运行的标准库课文代码块和 Notebook 代码单元。Day 11 的 ANN 索引实验和 Day 15 的排序训练可按课文安装可选依赖后运行。JavaScript 单元测试核对分词、评分、参数边界和零向量。
 - Chromium 测试从 `/fun-search/` 子路径访问站点，覆盖中文搜索、学习进度、上一课与下一课、代码复制、测验解析、三个实验、公式、图表、主题切换和手机宽度。
 - 更新课文时逐条打开外部文献，核对作者、标题、年份与正文中的结论。外部来源检查随内容审阅执行。
 
