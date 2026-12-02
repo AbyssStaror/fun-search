@@ -916,6 +916,100 @@
   font-weight: 700;
 }
 
+.md-typeset .fs-attribution-flows {
+  scroll-margin-top: 6rem;
+}
+
+.md-typeset figure.fs-attribution-flow {
+  --fs-attribution-connector: var(--fs-accent-text);
+  display: block;
+  width: auto;
+  margin: .8rem 0;
+  padding: .75rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .55rem;
+  background: var(--fs-wash);
+  text-align: start;
+}
+
+.md-typeset .fs-attribution-flow figcaption {
+  max-width: none;
+  margin: 0;
+  color: var(--fs-ink);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.md-typeset ol.fs-attribution-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: .55rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset ol.fs-attribution-steps li {
+  position: relative;
+  display: flex;
+  min-height: 2.45rem;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: .35rem .24rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .36rem;
+  background: var(--fs-paper);
+  color: var(--fs-ink);
+  font-weight: 650;
+  text-align: center;
+}
+
+.fs-attribution-steps li + li::before,
+.fs-attribution-steps li + li::after {
+  position: absolute;
+  top: 50%;
+  content: "";
+}
+
+.fs-attribution-steps li + li::before {
+  left: -.9rem;
+  width: .7rem;
+  border-top: 2px solid var(--fs-attribution-connector);
+}
+
+.fs-attribution-steps li + li::after {
+  left: -.43rem;
+  width: .28rem;
+  height: .28rem;
+  border-top: 2px solid var(--fs-attribution-connector);
+  border-right: 2px solid var(--fs-attribution-connector);
+  transform: translateY(-35%) rotate(45deg);
+}
+
+.md-typeset figure.fs-attribution-flow--indirect {
+  --fs-attribution-connector: var(--fs-muted);
+}
+
+.fs-attribution-flow--indirect ol.fs-attribution-steps {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.fs-attribution-flow--indirect .fs-attribution-steps li + li::before {
+  border-top-style: dashed;
+}
+
+.fs-attribution-steps small {
+  margin-top: .1rem;
+  color: var(--fs-muted);
+  font-size: .7rem;
+  font-weight: 400;
+}
+
+.md-typeset .fs-attribution-flow p {
+  margin: 0;
+}
+
 .fs-cosine-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 10.6rem);
