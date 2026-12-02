@@ -48,12 +48,14 @@ class TravelSearchTests(unittest.TestCase):
         self.assertEqual([doc_id for doc_id, score in result], ["T03", "T01"])
 
     def test_lesson_code_blocks(self):
-        for day in range(1, 9):
-            path = ROOT / f"docs/course/day-{day:02d}.md"
-            blocks = re.findall(r"^```python\n(.*?)^```$", path.read_text(encoding="utf-8"), re.M | re.S)
-            with self.subTest(day=day):
+        lessons = [f"day-{day:02d}.md" for day in range(1, 9)]
+        lessons.extend(["day-14.md", "day-15-5.md"])
+        for filename in lessons:
+            path = ROOT / "docs/course" / filename
+            blocks = re.findall(r"^(```|~~~)python\n(.*?)^\1$", path.read_text(encoding="utf-8"), re.M | re.S)
+            with self.subTest(lesson=filename):
                 self.assertTrue(blocks)
-                for block in blocks:
+                for _, block in blocks:
                     with contextlib.redirect_stdout(io.StringIO()):
                         exec(compile(block, str(path), "exec"), {})
 

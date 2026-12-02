@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDays = 10;
+const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15];
+const publishedDays = publishedDayNumbers.length;
 const totalDays = 36;
 
 test("home preview uses live BM25 and lists all seven modules", async ({ page }) => {
@@ -114,7 +115,7 @@ test("cosine experiment moves vectors and handles limiting cases", async ({ page
   await expect(result).toContainText("1.000");
 });
 
-for (let day = 1; day <= publishedDays; day += 1) {
+for (const day of publishedDayNumbers) {
   test("MathJax renders every formula on Day " + day, async ({ page }) => {
     await page.goto("course/day-" + String(day).padStart(2, "0") + "/");
     await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
@@ -183,6 +184,40 @@ test("Day 10 links to its LogQ supplement and the optional reading expands", asy
   await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-11\/$/);
 });
 
+test("the evaluation and ranking lessons lead to the attribution supplement", async ({ page }) => {
+  await page.goto("course/");
+  const directory = page.locator(".fs-directory-group");
+  await expect(directory.getByRole("link", { name: /Day 15\.5 排序监督信号/ })).toHaveAttribute("href", /day-15-5\/$/);
+
+  await directory.getByRole("link", { name: /Day 14 召回与排序评估/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("搜索召回评估体系");
+  await expect(page.locator(".md-content article")).toContainText("0.714");
+  await page.locator("details.question summary").first().click();
+  await expect(page.locator("details.question[open]").first()).toContainText("Leave-Last-One-Out");
+
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Learning to Rank");
+  const cascade = page.locator("details.note").filter({ hasText: "展开模型选择与级联" });
+  await expect(cascade).not.toHaveAttribute("open", "");
+  await cascade.locator("summary").click();
+  await expect(cascade).toHaveAttribute("open", "");
+  await expect(page.getByRole("link", { name: "XGBoost 排序教程" }).first()).toHaveAttribute(
+    "href", "https://xgboost.readthedocs.io/en/stable/tutorials/learning_to_rank.html"
+  );
+  await expect(page.locator(".md-content article")).not.toContainText(/\uE200/);
+
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 15.5");
+  await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
+  await expect(page.locator(".arithmatex:not(:has(mjx-container))")).toHaveCount(0);
+  await expect(page.locator("mjx-merror")).toHaveCount(0);
+  await page.locator("details.question summary").first().click();
+  await expect(page.locator("details.question[open]").first()).toContainText("17 分钟");
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-15\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-16\/$/);
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+});
+
 test("Mermaid renders and the theme persists", async ({ page }) => {
   await page.goto("course/day-01/");
   await expect(page.locator(".fs-diagram svg")).toBeVisible();
@@ -198,7 +233,8 @@ test("Mermaid renders and the theme persists", async ({ page }) => {
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
-    "course/day-10/", "course/day-10-1/", "labs/"]) {
+    "course/day-10/", "course/day-10-1/", "course/day-14/", "course/day-15/",
+    "course/day-15-5/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
