@@ -1080,7 +1080,7 @@
 }
 
 .fs-feature-table thead th:first-child {
-  width: 34%;
+  width: 32%;
 }
 
 .fs-feature-table thead th:last-child {
@@ -1090,6 +1090,11 @@
 .fs-lab-table .fs-feature-table :is(th, td) {
   padding: .35rem .28rem;
   overflow-wrap: anywhere;
+}
+
+.fs-lab-table .fs-feature-table thead th {
+  padding-inline: .1rem;
+  white-space: nowrap;
 }
 
 .fs-lab-table .fs-feature-table :is(th, td):not(:first-child) {
