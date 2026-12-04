@@ -109,9 +109,9 @@ nav:
           - Day 14 · 召回与排序评估: course/day-14.md
           - Day 15 · Learning to Rank 与 LambdaMART: course/day-15.md
           - Day 15.5 · 排序监督信号与订单归因: course/day-15-5.md
-          - Day 16 · Learning to Rank: course/day-16.md
-          - Day 17 · Query–Item 特征: course/day-17.md
-          - Day 18 · Cross-Encoder: course/day-18.md
+          - Day 16 · Query-Item 特征工程: course/day-16.md
+          - Day 17 · Cross-Encoder 与深度搜索精排: course/day-17.md
+          - Day 18 · 深度精排的推理开销: course/day-18.md
           - Day 19 · 多目标精排: course/day-19.md
           - Day 20 · 约束与多样性重排: course/day-20.md
       - LLM 搜索:

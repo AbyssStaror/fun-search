@@ -1010,6 +1010,144 @@
   margin: 0;
 }
 
+.fs-ctr-controls {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fs-ctr-controls .fs-lab-presets {
+  margin-top: .65rem;
+}
+
+.fs-ctr-number {
+  display: grid;
+  gap: .2rem;
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.fs-ctr-number input,
+.fs-feature-channel select {
+  min-width: 0;
+  min-height: 44px;
+  padding: .25rem .5rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .35rem;
+  background: var(--fs-paper);
+  color: var(--fs-ink);
+}
+
+.fs-feature-channel select:focus-visible {
+  outline: 2px solid var(--fs-accent);
+  outline-offset: 2px;
+}
+
+.md-typeset .fs-ctr-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  margin: .75rem 0 0;
+}
+
+.fs-ctr-results > div {
+  padding: .5rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .35rem;
+  background: var(--fs-paper);
+}
+
+.md-typeset .fs-ctr-results :is(dt, dd) {
+  margin: 0;
+}
+
+.md-typeset .fs-ctr-results dt {
+  color: var(--fs-muted);
+  font-size: .72rem;
+}
+
+.md-typeset .fs-ctr-results dd {
+  color: var(--fs-accent-text);
+  font-size: 1.16rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.md-typeset .fs-lab-table .fs-feature-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.fs-feature-table thead th:first-child {
+  width: 34%;
+}
+
+.fs-feature-table thead th:last-child {
+  width: 18%;
+}
+
+.fs-lab-table .fs-feature-table :is(th, td) {
+  padding: .35rem .28rem;
+  overflow-wrap: anywhere;
+}
+
+.fs-lab-table .fs-feature-table :is(th, td):not(:first-child) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-feature-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .6rem;
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.md-typeset ul.fs-feature-bars {
+  display: grid;
+  gap: .35rem;
+  margin: .6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset ul.fs-feature-bars li {
+  display: grid;
+  grid-template-columns: minmax(5.75rem, 1.8fr) minmax(1.55rem, 2fr) 2.4rem;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  font-size: .74rem;
+}
+
+.fs-feature-bars meter {
+  width: 100%;
+  height: .75rem;
+  accent-color: var(--fs-accent);
+}
+
+.fs-feature-bars meter::-webkit-meter-bar {
+  border: none;
+  background: var(--fs-track);
+}
+
+.fs-feature-bars meter::-webkit-meter-optimum-value {
+  background: var(--fs-accent);
+}
+
+.fs-feature-bars meter::-moz-meter-bar {
+  background: var(--fs-accent);
+}
+
+.fs-feature-bars strong {
+  color: var(--fs-accent-text);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
 .fs-cosine-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 10.6rem);

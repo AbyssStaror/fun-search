@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 const publishedDays = publishedDayNumbers.length;
 const totalDays = 36;
 
@@ -36,7 +36,7 @@ test("progress survives reload and other tabs, and pending lessons are labelled"
   await expect(page.locator(".fs-directory-group li")).toHaveCount(totalDays);
   await expect(page.locator("[data-lesson-state='1']")).toBeVisible();
   await expect(page.getByText("待更新", { exact: true })).toHaveCount(totalDays - publishedDays);
-  await page.getByRole("link", { name: /Day 16 Learning to Rank/ }).click();
+  await page.getByRole("link", { name: /Day 17 Cross-Encoder/ }).click();
   await expect(page.locator(".admonition-title")).toHaveText("待更新");
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
   await page.goto("course/day-01/");
@@ -255,6 +255,12 @@ test("the evaluation and ranking lessons lead to the attribution supplement", as
   await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-15\/$/);
   await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-16\/$/);
   await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Query-Item 特征工程");
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-15-5\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-17\/$/);
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(1);
 });
 
 test("the attribution window updates candidate rows and the join total", async ({ page }) => {
@@ -298,6 +304,42 @@ test("changing attribution labels recalculates ranking metrics with fixed scores
   await expect(metrics).toHaveText(["2", "0.6667", "0.6131", "50.0%"]);
 });
 
+test("feature engineering compares recall channels and recalculates sparse CTR", async ({ page }) => {
+  await page.goto("course/day-16/#ctr-smoothing");
+  await expect(page.locator(".fs-diagram svg")).toHaveCount(5);
+  const scores = page.getByRole("region", { name: "分通道查看召回分数" });
+  const channel = scores.getByRole("combobox", { name: "召回通道" });
+  const scoreRows = scores.getByRole("listitem");
+  await expect(scoreRows.first()).toContainText("18.6");
+  await channel.selectOption("3");
+  await expect(scoreRows.first()).toContainText("0.032");
+  await expect(scoreRows.nth(1)).toContainText("0.031");
+
+  const smoothing = page.getByRole("region", { name: /CTR 贝叶斯平滑模拟器/ });
+  const raw = smoothing.locator("[data-ctr-raw]");
+  const estimated = smoothing.locator("[data-ctr-smoothed]");
+  const impressions = smoothing.getByRole("spinbutton", { name: "历史曝光数" });
+  const clicks = smoothing.getByRole("spinbutton", { name: "历史点击数" });
+  await expect(estimated).toHaveText("8.91%");
+  await impressions.fill("10");
+  await clicks.fill("2");
+  await expect(raw).toHaveText("20.00%");
+  await expect(estimated).toHaveText("9.09%");
+  await smoothing.getByRole("slider", { name: "先验强度 m" }).press("Home");
+  await expect(estimated).toHaveText("20.00%");
+  await impressions.fill("0");
+  await expect(clicks).toHaveValue("0");
+  await expect(raw).toHaveText("—");
+  await expect(estimated).toHaveText("—");
+  await smoothing.getByRole("button", { name: "重置参数" }).click();
+  await expect(estimated).toHaveText("8.91%");
+
+  const quiz = page.locator("details.question").first();
+  await quiz.locator("summary").click();
+  await expect(quiz).toHaveAttribute("open", "");
+  await expect(quiz).toContainText("9.09");
+});
+
 test("Mermaid renders and the theme persists", async ({ page }) => {
   await page.goto("course/day-01/");
   await expect(page.locator(".fs-diagram svg")).toBeVisible();
@@ -314,7 +356,7 @@ test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
     "course/day-10/", "course/day-10-1/", "course/day-11/", "course/day-12/", "course/day-12-5/",
-    "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/", "labs/"]) {
+    "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/", "course/day-16/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -1,4 +1,5 @@
 import { initAttributionLabs } from "./attribution-labs.mjs";
+import { initFeatureLabs } from "./feature-labs.mjs";
 import { initCosineLab, initLexicalLabs } from "./labs.mjs";
 import { initProgress } from "./progress.mjs";
 
@@ -6,6 +7,7 @@ initProgress();
 initCosineLab();
 initLexicalLabs();
 initAttributionLabs();
+initFeatureLabs();
 
 if (document.querySelector(".arithmatex")) {
   window.MathJax = {
