@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { cosine, rankLexical, tokenize } from "../docs/assets/javascripts/algorithms.mjs";
 import { evaluateAttributionRanking, evaluateWindow } from "../docs/assets/javascripts/attribution-labs.mjs";
+import { ctrEstimates } from "../docs/assets/javascripts/feature-labs.mjs";
 
 const catalog = JSON.parse(await readFile(new URL("../docs/assets/data/catalog.json", import.meta.url), "utf8"));
 const approximate = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, String(actual));
@@ -70,4 +71,13 @@ test("attribution metrics handle ties and undefined AUC", () => {
 
   const noPositives = evaluateAttributionRanking([{ score: .5, label: 0 }]);
   assert.deepEqual(noPositives, { positiveCount: 0, auc: null, ndcg: 0, recall: 0 });
+});
+
+test("Bayesian smoothing handles sparse observations and a zero-strength prior", () => {
+  const sparse = ctrEstimates(1, 1, 0.08, 100);
+  assert.equal(sparse.raw, 1);
+  approximate(sparse.smoothed, 9 / 101);
+  assert.deepEqual(ctrEstimates(0, 0, 0.08, 100), { raw: null, smoothed: 0.08 });
+  assert.deepEqual(ctrEstimates(0, 0, 0.08, 0), { raw: null, smoothed: null });
+  assert.deepEqual(ctrEstimates(10, 2, 0.08, 0), { raw: 0.2, smoothed: 0.2 });
 });
