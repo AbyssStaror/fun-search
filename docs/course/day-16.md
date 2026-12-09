@@ -3,20 +3,14 @@ lesson:
   day: 16
   status: ready
   minutes: 15
-  summary: "用搜索匹配与历史统计构建 Query-Item 特征，复算贝叶斯 CTR 平滑，按请求组织排序宽表。"
+  summary: "从一次查询构造逐商品的 POI、品类、BM25 特征，区分硬过滤与精排，并验证召回分数的增益。"
 ---
 
 # Day 16 — Query-Item 特征工程（Feature Engineering）
 
 排序与评估 · 搜索特征体系、交叉特征、长尾统计与训练宽表
 
-[Day 15.5](day-15-5.md) 从曝光和订单归因构造监督标签。本课从用户查询、候选商品、用户行为和上下文构造精排模型的输入。示例中的商品、查询、行为日志与数值均为合成数据。
-
-尤其是下面三个问题：
-
-- BM25、Dense Similarity、RRF Score 如何成为精排特征？
-- Query-Item 历史统计特征为什么不能简单地通过增加一个 `GROUP BY query` 解决？
-- LambdaMART 和 Cross-Encoder 使用的特征有什么区别？
+[Day 15.5](day-15-5.md) 从曝光和订单归因构造监督标签。假设同一个用户先搜「上海迪士尼门票」，再搜「上海迪士尼快速通行」。商品和价格都没变，普通门票和快速通行服务的优先顺序却可能对调。这节课从一次请求出发，算出每个候选与当前需求的匹配特征，再看召回分数和历史表现如何参与精排。商品、查询、行为日志与数值均为合成数据。
 
 ---
 
@@ -29,20 +23,19 @@ flowchart TD
     Query["用户查询"] --> Understand["解析实体、意图与约束"]
     Understand --> Retrieval["BM25、向量和业务召回"]
     Retrieval --> Fusion["RRF 融合并截断候选"]
-    Fusion --> Features["提取查询与商品特征"]
+    Fusion --> Filter["复核硬约束"]
+    Filter --> Features["为每个候选计算匹配特征"]
     Features --> Rank["LambdaMART 或深度排序"]
     Rank --> Results["输出排序分数"]
 ~~~
 
-查询理解为召回提供实体和约束。多路融合给出候选，特征提取将每个查询与候选商品组成一行，再由精排模型输出分数。
+查询理解给召回提供实体和约束。支持带条件检索的通道可以先按硬约束筛选再取 Top K。多路合并去重后再复核一次，精排为剩余候选逐个打分。
 
 搜索精排可以统一表示为：
 
 $$
 Score=f_\theta(Q,I,U,C)
 $$
-
-其中：
 
 | 符号 | 含义 | 示例 |
 |--------|--------|--------|
@@ -57,65 +50,131 @@ $$
 Score_{rec}=f_\theta(U,POI,I,C)
 $$
 
-搜索增加了用户主动表达的实时需求 Query。
-
-而且 POI 不一定提前确定，可能需要通过 Query Understanding 识别出来。
+景区详情页已经给出了 POI。在通用搜索入口，用户可能明确指定景点、把它当作地理锚点，或完全没提到景点。下一节用这三种情况说明实体特征的作用。
 
 ---
 
-## 二、六大类特征
+## 二、从在线 Query 到候选匹配
 
 假设用户搜索：
 
-> 上海迪士尼成人快速通行票，500元以内。
+> 上海迪士尼门票，500元以内
 
-### 2.1 基础特征
+### 2.1 Query 特征在什么时候产生？
 
-| 特征类型 | 特征名称 | 示例值 |
-|--------|--------|--------|
-| Query | query\_length | 19（保留逗号，去掉句末句号） |
-| Query | intent\_type | 门票购买 |
-| Query | budget | 500 |
-| Query | target\_poi | 上海迪士尼 |
-| Item | price | 399 |
-| Item | order\_cnt\_30d | 1200 |
-| Item | cvr\_7d | 0.08 |
-| User | family\_tag | 1 |
-| User | avg\_order\_price | 450 |
-| Context | is\_weekend | 1 |
-| Context | device\_type | Mobile |
+| 请求侧特征 | 例子 | 获取方式 |
+| --- | --- | --- |
+| `query_length` | 14 个字符，计入逗号 | 直接统计本次输入 |
+| `token_count` | 标题检索部分切成「上海迪士尼」「门票」两个词 | 使用分词器，明确统计原文还是检索词 |
+| `intent_type`、`budget` | 买门票、最高 500 元 | 查询理解（Query Understanding，QU）识别意图和价格约束 |
+| `target_poi` | 上海迪士尼的标准 POI ID | 实体识别与链接。详情页内搜也可从页面上下文获取锚点 |
 
-这四类基础特征也常用于推荐。将查询和商品配对后，可以进一步表达当前需求与这个商品的匹配程度。
+先在请求级拿到这些值，再与各个商品配对。热门查询的解析可以缓存，缓存要对应解析版本和实际用到的上下文。离线训练可读取历史请求保存的解析结果，或者使用当时可用的词典、模型和上下文回放。
 
-### 2.2 Query-Item 交叉特征
+### 2.2 同一个 Query 为什么还要算交叉特征？
 
-| 特征 | 计算方式 |
-|--------|--------|
-| bm25\_score | Query 与商品文本的 BM25 |
-| dense\_similarity | Query 与 Item 的向量相似度 |
-| poi\_match | 景区实体是否一致 |
-| category\_match | 商品类别是否一致 |
-| ticket\_type\_match | 成人票、儿童票是否匹配 |
-| budget\_gap | 预算减商品价格，负值表示超预算 |
-| query\_item\_ctr\_7d | 该 Query 下商品历史 CTR |
-| query\_item\_cvr\_30d | 该 Query 下商品历史转化率 |
+假设请求 `R10` 找到三个候选。每个候选对应一行，三行共享同一个请求 ID 和同一份 Query 特征。
 
-### 2.3 User-Item 交叉特征
+| 请求 ID | 商品 | 商品 POI | 品类 | 价格 | `poi_match` | `category_match` | `budget_gap` |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| R10 | D1 成人普通票 | 上海迪士尼 | 门票 | ¥399 | 1 | 1 | ¥101 |
+| R10 | D2 成人快速通行 | 上海迪士尼 | 快速通行服务 | ¥299 | 1 | 0 | ¥201 |
+| R10 | U1 成人门票 | 环球影城 | 门票 | ¥350 | 0 | 1 | ¥150 |
 
-例如：
+`poi_match` 比较查询目标与商品归属的标准 POI ID，`category_match` 比较意图与商品品类的业务映射。这里把普通门票、快速通行服务定义为两个品类。`price` 描述商品本身。有明确预算时，`budget_gap` 取预算减价格，D1 的差额是 $500-399=101$ 元。若没有预算，保留价格，将预算匹配标记为缺失。
 
-- 用户历史购买过该景区的次数。
-- 用户历史购买该类商品的次数。
-- 用户价格偏好与当前商品价格的差异。
-- 用户人群标签与商品适用人群的匹配程度。
+看一个只拼接基础特征的 LR（逻辑回归）精排基线。一次请求内，Query 向量 $x_Q$ 固定，候选各有自己的商品向量 $x_i$。两个候选的 logit 相减后，Query 项抵消。
 
-**Query-Item 特征描述商品与当前需求的匹配程度，User-Item 特征描述商品与历史偏好的匹配程度。**
+$$
+\begin{aligned}
+z_i &= w_Q^\top x_Q + w_I^\top x_i,\\
+z_i-z_j &= w_I^\top(x_i-x_j).
+\end{aligned}
+$$
+
+Sigmoid 单调递增，因此单独的 `query_length` 或 `target_poi` 可以改变请求间的预测概率，在这个加法模型里却无法改变同一请求的候选顺序。加上 $w_{QI}^\top\phi(Q,i)$ 后，`category_match` 会随意图和商品变化，同一对商品就能在两条 Query 下得到不同顺序。GBDT（梯度提升决策树）可以通过连续分裂学习部分交互。DeepFM 把因子分解机的二阶交互与深度网络结合，用于预测点击等目标。已经算出的距离、预算差等信号也可以直接输入这两类模型。
+
+同样的思路还适用于用户与商品的交叉，例如用户历史客单价与当前价格的差。随着曝光数据积累，也可以按归一化 Query 和商品聚合历史点击，见本课的长尾统计部分。
+
+### 2.3 POI 是召回过滤条件，还是精排特征？ { #poi-filter }
+
+| 查询 | POI 承担的含义 | 如何处理 |
+| --- | --- | --- |
+| 上海迪士尼门票 | 已确认的景点归属 | 按商品 POI 过滤。R10 中 U1 出局，D1 和 D2 入精排。通过的商品 `poi_match` 都是 1 |
+| 迪士尼附近的酒店 | 地理距离的锚点 | 看酒店坐标到景点的距离。酒店有自己的 POI ID，若指定「2 公里内」则按距离过滤 |
+| 迪士尼门票，城市不明 | 存在多个可能的实体 | 保留候选实体或请求澄清。对不确定的关系保留 `unknown`，与已确认不匹配区分开 |
+
+只有在约束明确且商品字段可靠时，才做精确过滤。召回服务支持结构化条件时，把过滤下推到 Top K 之前，避免不合格的商品抢占名额。以 Elasticsearch 为例，`bool.filter` 可以对 POI ID 或价格施加条件，过滤子句本身不参与打分。合并向量和业务召回之后仍需复核同一约束。[Elasticsearch 布尔查询](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-bool-query)
+
+本例把 POI 和明确预算当作硬条件，品类用于排序。若商品必须含入园资格，再加一项入园资格过滤。硬过滤前的三行是候选记录。如果实际只曝光了 D1，D2 与 U1 都没有可观测的点击标签。
+
+### 2.4 手算标题 BM25，再比较其他文本信号 { #title-bm25 }
+
+`bm25_title` 就是把本次检索词和候选的标题字段配对，得到一个 [Day 4 的 BM25 分数](day-04.md)。$t$ 是去重后的查询词，$D$ 是分词后的标题，$\mathrm{tf}(t,D)$ 是词在标题中的次数。$N$、$\mathrm{df}(t)$、$\mathrm{avgdl}$ 分别是标题语料的文档数、包含该词的文档数和平均标题长度。用 $K_D$ 记分母中随标题长度变化的一项。
+
+$$
+\begin{gathered}
+\mathrm{BM25}(Q,D) = \sum_{t\in Q\cap D} \mathrm{IDF}(t)\,s(t,D),\\
+s(t,D) =
+\frac{\mathrm{tf}(t,D)(k_1+1)}{\mathrm{tf}(t,D)+K_D},\\
+K_D = k_1\bigl(1-b+b|D|/\mathrm{avgdl}\bigr),\\
+\mathrm{IDF}(t) = \log\!\left(1+\frac{N-\mathrm{df}(t)+0.5}{\mathrm{df}(t)+0.5}\right).
+\end{gathered}
+$$
+
+用下面三个标题作为一个固定的玩具索引，空格标识词边界。查询词取「上海迪士尼」「门票」，预算单独处理。$N=3$，两个词各出现在 2 个标题中，$\mathrm{avgdl}=3$。用 $k_1=1.2,\ b=0.75$。所有命中词的词频是 1，标题与平均长度相同，所以 $s(t,D)=1$。每命中一个词贡献 $\log(1.6)\approx0.4700$，D1 命中两个词得到 0.9400。
+
+| 商品 | 标题词序列 | 关键词覆盖率 | 标题 BM25 |
+| --- | --- | ---: | ---: |
+| D1 | 上海迪士尼 成人 门票 | 2/2 | 0.9400 |
+| D2 | 上海迪士尼 快速通行 成人 | 1/2 | 0.4700 |
+| U1 | 环球影城 成人 门票 | 1/2 | 0.4700 |
+
+D2 和 U1 得分相同，但命中的词不同，POI 与品类信号可以把它们区分开。标题统计来自同一索引，硬过滤去掉 U1 后也沿用原索引的统计。若另外计算 `bm25_description`，商品描述使用自己的字段统计。在 Elasticsearch 中，`match` 会分析查询文本。复用 `_score` 前要核对查询字段、分析器、相似度和加权配置，因为多个计分子句可汇总到同一个 `_score`。[Elasticsearch 全文匹配](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query)
+
+| 文本特征 | 能区分什么 |
+| --- | --- |
+| `query_coverage` | 统计命中的去重关键词占比。D1 是 $2/2$，关键词之间可以隔着其他词 |
+| `phrase_match` | 「上海迪士尼 门票 成人」包含连续短语「上海迪士尼 门票」，D1 的原始词序列则没有 |
+| `exact_match` | 规范化后的整个文本字段等于检索文本。候选标题多出「成人」时，短语可以命中，整字段匹配为 0 |
+| `dense_similarity` | 比较 Query 与商品文本的向量。例如判断「快速通行」和「免排队服务」的语义接近程度。具体景区、日期和资格仍由结构化数据确认 |
+
+### 2.5 用 Python 复算三行候选
+
+在仓库根目录运行。示例复用 Day 4 的打分函数，先算标题分数，再验证通过 POI 和预算检查的候选。输出依次为请求、商品、POI 匹配、品类匹配、标题 BM25、预算差额。第一行是 `R10 D1 1 1 0.9400 101`，最后会列出进入精排的 D1 和 D2。
+
+~~~python
+from examples.travel_search import rank_lexical
+
+request_id, target_poi, intent_category, budget = "R10", "disney", "门票", 500
+terms = ["上海迪士尼", "门票"]
+candidates = [
+    ("D1", "disney", "门票", 399, "上海迪士尼 成人 门票"),
+    ("D2", "disney", "快速通行服务", 299, "上海迪士尼 快速通行 成人"),
+    ("U1", "universal", "门票", 350, "环球影城 成人 门票"),
+]
+title_index = [{"id": row[0], "tokens": row[4].split()} for row in candidates]
+scores = dict(rank_lexical(title_index, terms))
+eligible = []
+for product_id, poi, category, price, _ in candidates:
+    poi_match = int(poi == target_poi)
+    category_match = int(category == intent_category)
+    budget_gap = budget - price
+    bm25_title = scores.get(product_id, 0.0)
+    print(request_id, product_id, poi_match, category_match, f"{bm25_title:.4f}", budget_gap)
+    if poi_match and budget_gap >= 0:
+        eligible.append(product_id)
+
+assert len(candidates) == 3 and eligible == ["D1", "D2"]
+assert [round(scores[key], 4) for key in ("D1", "D2", "U1")] == [0.9400, 0.4700, 0.4700]
+print("进入精排", eligible)
+~~~
 
 ---
 
 ## 三、召回分数如何进入精排？
 
-[BM25](day-04.md)、向量相似度和 [RRF](day-13.md) 分别提供词法匹配、语义匹配和融合信息。精排可以同时使用三者。
+[BM25](day-04.md) 和向量余弦相似度都依赖具体的 Query 与 Item，本身就是交叉特征。「来自召回」描述分数在哪一步产出。`poi_match` 和 `category_match` 直接说明匹配了哪项业务要求，[RRF](day-13.md) 则汇总多个通道的名次。这些信号是否互补，要在同一批候选上验证。
 
 假设混合召回得到以下五个商品。切换通道查看它对同一批候选的评分。
 
@@ -149,65 +208,27 @@ $$
 
 条形长度相对于当前通道的最高分缩放。表中的分值保留各自的量纲。
 
-这里会出现一个问题：
+如果用户搜的是成人快速通行票，P1 的 BM25 和 RRF 最高，但 P2 的通行服务更符合意图。对精排而言，可以把 `fast_pass_match` 和 `ticket_type_match` 与词法和向量分数并列输入。特别受欢迎的商品若违反票种、预算等硬条件，仍在过滤阶段排除。
 
-P1 的 BM25 和 RRF 得分最高，但是 P2 更符合用户对快速通行的要求。
-
-所以，我们不能仅依赖召回分数决定最终排序。
-
-精排模型可以同时接收：
-
-```python
-features = [
-    bm25_score,
-    bm25_rank,
-    dense_similarity,
-    dense_rank,
-    rrf_score,
-    from_bm25,
-    from_dense,
-    from_business,
-    poi_match,
-    ticket_type_match,
-    fast_pass_match,
-    price,
-    historical_cvr
-]
-```
-
-其中 `from_bm25` 等字段就是 Day 13 讲过的召回来源特征。
+BM25、余弦相似度和 RRF 的量纲各不相同。表里的 18.6、0.72 和 0.032 不能当作同一尺度的概率相加。同一路的得分分布也会随 Query 变化。可保留分路原分，并对比分位或路内名次等表达。若使用相对分数，训练与线上必须用同一候选范围和 Top K 口径。
 
 ### 一个容易忽略的工程细节
 
-假设 P2 被 Dense 召回，但没有被 BM25 召回。
-
-这是否意味着：
-
-```python
-bm25_score = 0
-```
-
-不一定。
-
-它可能有一定的 BM25 得分，只是没有进入 BM25 的 Top100。
-
-因此需要区分：
+上面的表是同一批候选都有分数的演示。在实际多路召回中，某个商品可能通过向量通道进入候选，BM25 分数虽为正，却排在该路 Top 100 之后。
 
 | 情况 | 含义 |
 |--------|--------|
-| BM25 = 0 | 实际计算结果为0 |
-| BM25 = NULL | 没有计算或获取该分数 |
-| from\_bm25 = 0 | 未进入 BM25 召回列表 |
+| `bm25_title = 0` | 标题分数算过，结果为 0 |
+| `bm25_title = NULL` | 没有算出或拿到标题分数 |
+| `from_bm25 = 0` | 未被 BM25 通道召回，仍可以另行计算标题分数 |
 
-可以保留缺失值及召回来源，也可以在候选集合较小时重新计算相关性特征。
-
-另外，明确违反成人票、预算等硬约束的商品，应当优先过滤，而不是仅依赖模型降低其排序分数。
+标题 BM25 是基础相关性特征，可以对融合后的少量候选统一计算。复用召回分数时，明确记录通道、分数口径、缺失与路内排名。如果上游模型也用同一套点击或相关性标签训练，下游训练用当时可用的模型快照，或按时间滚动生成折外分数。避免用见过本条标签或未来数据的模型给该行打分。
 
 ---
 
 ## 四、Query-Item 特征到底是什么维度？
 
-聚合键决定统计特征对应的历史样本集合。
+前面用当前请求和商品属性计算匹配。历史交叉特征还可以描述同类请求下这个商品过去的点击和订单，聚合键决定它使用哪些历史样本。
 
 | 特征 | 聚合粒度 |
 |--------|--------|
@@ -519,9 +540,7 @@ flowchart TD
 
 **Training-Serving Skew（训练与服务偏差）** 指训练数据和在线服务用了不同的特征口径或实现。
 
-例如离线训练时使用了某种 BM25 计算方式，但线上 ES 使用不同的分词器或 BM25 参数，最终模型输入分布就可能不一致。
-
-因此不仅要防止昨天讲的特征穿越，还要保证线上和离线的特征计算口径一致。
+例如标题的离线重算和线上 Elasticsearch 如果使用不同的分词器、索引统计或字段，分数分布就可能错位。用固定请求和索引快照抽查线上线下的候选 ID、分数和缺失标记，再训练模型。
 
 ---
 
@@ -548,7 +567,7 @@ flowchart TD
 | R02 | P2 | 11.4 | 0.73 | 8.00% | 459 | 0 |
 | R02 | P5 | 16.1 | 0.85 | 8.00% | 359 | 1 |
 
-教学样本以一次排序请求为组。标签 2 指满足主要搜索需求，1 指部分相关，0 指相关性低。预算与票种等硬约束在候选阶段处理。Label 来自合成相关性标注，历史 CTR 由早于该次请求的统计快照计算。示例按时间从 R01、R02 训练，在之后独立的 R03 上演示推理。对比 LR、DeepFM 和 LambdaMART 时，沿用同一候选集合、分组与评估标签。
+教学样本以一次排序请求为组。标签 2 指满足主要搜索需求，1 指部分相关，0 指相关性低。预算与票种等硬约束在候选阶段处理。Label 来自合成相关性标注，可以标注未曝光的候选。若训练点击模型，则以实际曝光为单位，用成熟的点击标签定义 0 和 1。历史 CTR 由早于该次请求的可用统计快照计算。示例按时间从 R01、R02 训练，在之后独立的 R03 上演示推理。
 
 安装 `pandas`、`lightgbm` 后可以独立执行下面的例子。两组训练请求各含三个候选，打印的组大小是 `[3, 3]`。这个玩具训练用于核对分组与特征输入。
 
@@ -593,9 +612,7 @@ assert ranker.predict(holdout[features]).shape == (3,)
 print(groups.tolist())
 ~~~
 
-注意这里 `qid` 只是排序分组标识，不是直接输入模型的数值特征。
-
-如果不同用户搜索同一个 Query，但对应不同上下文和候选集合，通常应该按实际请求分组，而不是把这些候选商品全部混在一起。
+这里的 `qid` 对应请求 ID，用来分组。不同请求即使查询文本相同，也分别保存候选。Pointwise 目标逐行学习标签，Pairwise 在同一组里比较候选，Listwise 使用一组候选及其标签。评估也按请求算 NDCG，时间切分时把整组放到同一个集合。
 
 ---
 
@@ -626,6 +643,8 @@ Cross-Encoder 本身也可以使用 Pointwise、Pairwise 或 Listwise 目标进�
 
 ## Bad Case
 
+- 「迪士尼附近的酒店」按景区 POI ID 等值过滤，可能把所有酒店都删掉。用景区坐标作锚点，再检查酒店距离。
+- 商品标题或历史订单表现好，却属于另一个已确认的景点。检查各召回路是否都执行了 POI 硬过滤，重点抽查融合后的候选。
 - 单次曝光得到的 100% CTR 可能把低频商品抬得过高。保留曝光数，使用平滑指标与较粗粒度的统计。
 - 未进入某路 Top K 的候选若一律填 0，模型会把缺失分数误认为不相关。区分实际分值和召回来源。
 - 从当天结束后的汇总表取上午曝光的历史特征，会把曝光后的行为放进模型输入。按曝光时点回放可用的快照。
@@ -657,53 +676,44 @@ Cross-Encoder 本身也可以使用 Pointwise、Pairwise 或 Listwise 目标进�
 ??? question "P2 的 Query-Item 历史数据有限，可以补哪些统计特征？"
     可以使用意图与商品、景点实体与商品、商品整体的历史统计。保留对应的曝光量，并按同一归因口径计算 CTR 或转化率。
 
+??? question "R10 有三个候选，为什么精排只有两行？若只曝光了 D1，能给 D2 标点击 0 吗？"
+    U1 的所属 POI 与请求中已确认的景区不同，先过滤。D1 和 D2 共享一个排序请求 ID，分别打一条分。D2 没有曝光，点击结果不可观测。若任务有独立的相关性标注，可以用它为 D2 构造对应的相关性标签。
+
+??? question "两个快速通行商品都匹配 POI 和品类，用哪三个交叉特征起步？"
+    用 `poi_match`、`category_match` 和 `bm25_title`。前两列在本组都为 1，标题 BM25 能区分关键词命中不同的商品。如果标题也相同，可以继续检查用户指定的使用日期，并用价格、可用库存或历史转化等商品信号区分。未指定预算时，价格仍可以作为商品特征使用。
+
 ## 面试问题
 
+- LR 加了 `query_length`，同一请求的候选排名会变吗？GBDT 怎么利用它和标题匹配度的交互？
+- 为什么同一个 POI 在「迪士尼门票」里可以做归属过滤，在「迪士尼附近的酒店」里却用来计算距离？
 - 如何区分跨路召回后分数缺失、分数为零、没有进入 Top K 这三种情况？
 - 怎样对齐线上和离线的查询归一化、打分实现、特征版本和快照可用时间？
 
 ## 项目实践
 
-今天不需要新增复杂模型，先完善特征模块即可。
+把本课的三行样例接到 [Travel Search MVP](../project.md)，先让候选、约束和特征能按请求回放。
 
-```text
-travel-search-mvp/
-├── retrieval/
-│   ├── bm25.py
-│   ├── dense.py
-│   └── rrf.py
-├── features/
-│   ├── query_features.py
-│   ├── item_features.py
-│   ├── matching_features.py
-│   ├── statistical_features.py
-│   ├── smoothing.py
-│   └── feature_builder.py
-├── ranking/
-│   └── lambdamart.py
-└── data_pipeline/
-    ├── attribution.py
-    └── sample_builder.py
-```
+| 优先级 | 实现内容 | 怎么验收 |
+| --- | --- | --- |
+| P0 | BM25 召回与硬过滤。给 LR 基线接入 `poi_match`、`category_match`、`bm25_title` 和商品价格 | 复算 R10。换成快速通行意图时，D1 与 D2 的品类匹配值互换。U1 不占用通过过滤的名额 |
+| P1 | 增加向量或业务通道，合并去重并复核硬约束 | 查精排前的候选相关商品覆盖率和无效候选数，记录每路 Top K |
+| P2 | 记录可复用的上游分数、来源和路内排名 | 在固定候选上做下面的特征消融 |
+| P3 | 加入平滑 CTR 等统计特征，对比 LR、DeepFM 和 LambdaMART | 从合成曝光和订单中按时点取数，分别记录效果和计算开销 |
 
-建议 MVP 第一版先使用以下特征：
+### 召回分数消融 { #recall-score-ablation }
 
-| 特征模块 | 优先实现 |
-|--------|--------|
-| 词法匹配 | BM25、词项覆盖率 |
-| 语义匹配 | Dense Similarity |
-| 召回信息 | RRF Score、Rank、Source |
-| 实体匹配 | POI、商品类目 |
-| 约束匹配 | 价格、票种、日期 |
-| 商品属性 | 价格、商品类型 |
-| 历史统计 | 合成 CTR、CVR 及平滑值 |
+| 实验 | 在同一个精排模型里输入什么 |
+| --- | --- |
+| A | P0 的业务匹配、标题 BM25 和商品属性 |
+| B | A 加各路的上游分数，例如向量余弦相似度或词法召回的多字段分数，并使用明确的缺失编码。若召回分与 `bm25_title` 同定义、同覆盖，复用这个字段即可 |
+| C | B 加命中的通道、路内排名和命中通道数 |
 
-其中历史 CTR、CVR 必须明确来自合成行为日志。它们可以用于验证特征工程、统计平滑和训练流程，但不能用于证明真实用户转化效果。
-
-项目实践使用本文给出的合成数据和参数。
+三组使用相同的候选、排序模型、请求级时间切分和标签。用独立测试集比较 [NDCG@10](day-14.md)，分别看明确景点、附近查询和长尾词，并记录计算耗时。不把召回覆盖率的变化归给精排特征，因为 A、B、C 看到的候选相同。另比较 LR、DeepFM 与 LambdaMART 时沿用同一批候选和分级评估标签，LR 与 DeepFM 可用 `label == 2` 作为二分类训练目标。合成日志用于验证实验和计算流程。
 
 ## 参考文献
 
+- Apache Lucene 9.12.3，BM25 相似度的 IDF 变体、长度统计与默认参数。[BM25Similarity](https://lucene.apache.org/core/9_12_3/core/org/apache/lucene/search/similarities/BM25Similarity.html)
+- Huifeng Guo 等，2017，介绍因子分解机与深度网络结合的点击率模型。[DeepFM](https://arxiv.org/abs/1703.04247)
 - UC Berkeley，《STAT 238 — Bayesian Statistics》第八讲，2026。Beta–Binomial 后验均值及先验权重。[课程讲义](https://stat238.berkeley.edu/spring-2026/lectureeight238spring2026/)
 - LightGBM 官方文档。查询分组与 `LGBMRanker.fit` 输入要求。[LGBMRanker](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.LGBMRanker.html)
 - Feast 官方文档。按样本时点连接历史特征的语义与约束。[Point-in-time joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)
@@ -713,19 +723,4 @@ travel-search-mvp/
 
 [Day 17 — Cross-Encoder 与深度搜索精排](day-17.md)
 
-下一课正式进入深度搜索排序，重点讲解：
-
-- Bi-Encoder 与 Cross-Encoder 的本质区别。
-- Transformer Self-Attention 如何实现 Query-Item 交互。
-- Cross-Encoder 的输入张量、训练样本和 Loss。
-- Cross-Encoder 与 LambdaMART 的串联及特征融合。
-- ColBERT 的 Late Interaction。
-- 推理延迟、Batch Size、QPS 与候选集规模的关系。
-
-下一课会结合输入结构与候选规模，讨论深度精排的效果与计算成本。
-
-今天最值得记住的一句话：
-
-**搜索特征工程不是简单地在推荐宽表中增加一个 Query 维度，而是需要围绕实时意图匹配、长尾统计稀疏性和在线特征计算，重新设计整个特征体系。**
-
-Day 16 完成！🫡
+下一课看 Cross-Encoder 如何联合读取 Query 和商品文本，以及它的分数如何接入精排。
