@@ -422,6 +422,46 @@ test("LLM slot filling updates latency, cache misses, and the published lesson",
   await expect(quiz).toContainText("68");
 });
 
+test("Day 21 shows the original slot-filling concepts as readable figures", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto("course/day-21/#slot-model-comparison");
+
+  const comparison = page.locator("#slot-model-comparison");
+  await expect(comparison.getByRole("heading", { name: "BERT-CRF" })).toBeVisible();
+  await expect(comparison.getByText("I-POI", { exact: true })).toBeVisible();
+  await expect(comparison.getByRole("heading", { name: "LLM", exact: true })).toBeVisible();
+  await expect(comparison.getByText("attraction_ticket", { exact: true })).toBeVisible();
+
+  const intent = page.locator("#slot-travel-intent");
+  await expect(intent.getByRole("row", { name: /酒店接送/ })).toContainText("软偏好");
+  await expect(intent.getByRole("row", { name: /总价1000以内/ })).toContainText("硬约束");
+
+  const decoding = page.locator("#slot-constrained-decoding");
+  await expect(decoding.getByRole("row", { name: /"ticket"/ })).toContainText("40%");
+  await expect(decoding.getByRole("row", { name: /"flight"/ })).toContainText("0% · 已屏蔽");
+
+  const linking = page.locator("#slot-entity-linking svg");
+  await expect(linking).toContainText("poi_text = 魔都迪士尼");
+  await expect(linking).toContainText("上海迪士尼乐园 0.98");
+  await expect(linking).toContainText("POI_001");
+
+  const timeline = page.locator("#slot-parallel-timeline");
+  await expect(timeline.getByRole("img", { name: /总计 400 ms.*总计 330 ms/ })).toBeVisible();
+  const tracks = await timeline.locator(".fs-slot-time-track").evaluateAll(rows => rows.map(row => {
+    const { x, width } = row.getBoundingClientRect();
+    return [...row.children].map(child => {
+      const bar = child.getBoundingClientRect();
+      return [(bar.x - x) / width, bar.width / width];
+    });
+  }));
+  expect(tracks[1][0][1]).toBeCloseTo(.75);
+  expect(tracks[2][0][0]).toBeCloseTo(0);
+  expect(tracks[2][0][1]).toBeCloseTo(.25);
+  expect(tracks[1][1][0]).toBeCloseTo(.75);
+  expect(tracks[1][1][1]).toBeCloseTo(.075);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
