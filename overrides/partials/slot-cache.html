@@ -1,0 +1,23 @@
+<div class="fs-lab" role="region" aria-labelledby="slot-cache" data-slot-lab="cache">
+  <p class="fs-lab-summary">假设命中缓存耗时 2 ms，未命中的完整抽槽路径耗时 300 ms。</p>
+  <fieldset class="fs-lab-controls fs-slot-controls" aria-label="缓存计算参数" disabled>
+    <div class="fs-lab-control">
+      <label for="slot-hit-rate">缓存命中率（%）</label>
+      <input id="slot-hit-rate" type="range" min="0" max="100" step="5" value="80">
+      <output for="slot-hit-rate">80</output>
+    </div>
+    <div class="fs-lab-control">
+      <label for="slot-search-qps">搜索请求 QPS</label>
+      <input id="slot-search-qps" type="range" min="100" max="5000" step="100" value="1000">
+      <output for="slot-search-qps">1000</output>
+    </div>
+  </fieldset>
+  <dl class="fs-attribution-stats" aria-live="polite" aria-atomic="true">
+    <div><dt>平均抽槽延迟</dt><dd data-slot-result="average">61.6 ms</dd></div>
+    <div><dt>实际 LLM QPS</dt><dd data-slot-result="llm-qps">200</dd></div>
+  </dl>
+  <ul class="fs-feature-bars fs-slot-timing" role="list" aria-label="请求分布">
+    <li><span>缓存命中</span><meter aria-label="缓存命中占比" max="100" value="80" data-slot-meter="hit"></meter><strong data-slot-result="hit">80%</strong></li>
+    <li><span>LLM 推理</span><meter aria-label="调用模型的请求占比" max="100" value="20" data-slot-meter="miss"></meter><strong data-slot-result="miss">20%</strong></li>
+  </ul>
+</div>

@@ -2,12 +2,14 @@ import { initAttributionLabs } from "./attribution-labs.mjs";
 import { initFeatureLabs } from "./feature-labs.mjs";
 import { initCosineLab, initLexicalLabs } from "./labs.mjs";
 import { initProgress } from "./progress.mjs";
+import { initSlotLabs } from "./slot-labs.mjs";
 
 initProgress();
 initCosineLab();
 initLexicalLabs();
 initAttributionLabs();
 initFeatureLabs();
+initSlotLabs();
 
 if (document.querySelector(".arithmatex")) {
   window.MathJax = {

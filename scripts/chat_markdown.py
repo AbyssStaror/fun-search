@@ -15,7 +15,7 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})([^\n]*)\n(.*?)^ {0,3}\1[ \t]*(?=\n|$)"
 CHART = re.compile(r"^\ue200genui\ue202([^\r\n]+)\ue201$", re.M)
 MARKER = re.compile(r"\ue200(cite|url|image_group)\ue202([^\ue201]+)\ue201")
 SECTION = re.compile(FENCE.pattern + r"|^(?P<level>#{1,6}) (?P<heading>[^\n]+)$", re.M | re.S)
-WIDGET_VALUE = re.compile(r"^# ([0-9][0-9.,×% ]*|%|Loss = [0-9.]+)$", re.M)
+WIDGET_VALUE = re.compile(r"^# ([0-9][0-9.,×% ]*(?:ms)?|%|Loss = [0-9.]+)$", re.M)
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
 SVG_TAGS = {SVG_NAMESPACE + name for name in ("svg", "line", "path", "rect", "text")}
 SVG_ATTRIBUTES = {
@@ -27,7 +27,11 @@ SVG_COLOR = re.compile(r"(?:none|currentColor|#[0-9a-fA-F]{3,8})")
 CHAT_LABS = {
     "attribution-window": ("归因窗口模拟器", "这是去重前的模拟结果。"),
     "attribution-metrics": ("归因口径与离线指标实验", "切换归因口径，模型分数完全不变"),
+    "slot-retrieval": ("抽槽结果 → 业务召回模拟器", "调整预算和快通约束，观察抽槽结果如何直接改变候选集合。"),
+    "slot-latency": ("LLM 抽槽延迟计算器", "简化的串行延迟估算。"),
+    "slot-cache": ("Query 抽槽缓存收益模拟", "平均延迟的下降不代表 P99 同比例下降"),
 }
+LAB_PLACEHOLDERS = ("Current selection unavailable.", "当前值不可用。")
 
 
 def render_svg(source):
@@ -126,12 +130,16 @@ def fold_sections(markdown, optional, level):
 def render_labs(markdown, labs, partials):
     for lab in labs:
         title, following = CHAT_LABS[lab]
-        before, heading, remainder = markdown.partition(f"## {title}\n\n")
+        heading = re.search(rf"^(?P<level>#{{2,4}}) {re.escape(title)}\n\n", markdown, re.M)
+        if not heading:
+            raise PluginError(f"Could not locate the original heading for {lab}")
+        before = markdown[:heading.start()]
+        remainder = markdown[heading.end():]
         placeholder, description, after = remainder.partition(following)
-        if not heading or not description or "Current selection unavailable." not in placeholder:
+        if not description or not any(marker in placeholder for marker in LAB_PLACEHOLDERS):
             raise PluginError(f"Could not locate the original Markdown for {lab}")
         panel = (partials / f"{lab}.html").read_text(encoding="utf-8").strip()
-        markdown = f"{before}## {title} {{ #{lab} }}\n\n{panel}\n\n{description}{after}"
+        markdown = f"{before}{heading['level']} {title} {{ #{lab} }}\n\n{panel}\n\n{description}{after}"
     return markdown
 
 
