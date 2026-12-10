@@ -1,10 +1,10 @@
 # Fun-Search · 搜索算法实践
 
-用旅游商品搜索学习倒排索引、查询理解、向量召回、排序评估、LLM 搜索、Agentic Search 和生成式检索。课程共 36 天，目前开放 Day 1–16、Day 18 和 Day 19。补充课讲解 Softmax 与交叉熵（Day 9.1）、LogQ 校正（Day 10.1）、向量索引工程（Day 12.5）、IVF-PQ（Day 12.6）和订单归因（Day 15.5）。排序阶段在 Day 19 收尾，Day 20 是 LLM 搜索阶段的交接页。
+用旅游商品搜索学习倒排索引、查询理解、向量召回、排序评估、LLM 搜索、Agentic Search 和生成式检索。课程共 36 天，目前开放 Day 1–16、Day 18、Day 19 和 Day 21。补充课讲解 Softmax 与交叉熵（Day 9.1）、LogQ 校正（Day 10.1）、向量索引工程（Day 12.5）、IVF-PQ（Day 12.6）和订单归因（Day 15.5）。排序阶段在 Day 19 收尾，Day 21 开始讲解 LLM 抽槽。
 
 [进入课程网站](https://abyssstaror.github.io/fun-search/) · [课程目录](docs/course/index.md) · [算法实验](docs/labs.md) · [Travel Search MVP](docs/project.md)
 
-站点使用 Material for MkDocs。MathJax 和 Mermaid 资源随构建产物一起部署。算法实验页演示 TF-IDF、BM25 和向量余弦相似度，Day 15.5 提供归因窗口模拟与离线指标实验，Day 16 提供召回分数对照和 CTR 平滑模拟。学习进度保存在当前浏览器的 localStorage。
+站点使用 Material for MkDocs。MathJax 和 Mermaid 资源随构建产物一起部署。算法实验页演示 TF-IDF、BM25 和向量余弦相似度，Day 15.5 提供归因窗口模拟与离线指标实验，Day 16 提供召回分数对照和 CTR 平滑模拟，Day 21 提供槽位召回、延迟和缓存实验。学习进度保存在当前浏览器的 localStorage。
 
 ## 本地启动
 

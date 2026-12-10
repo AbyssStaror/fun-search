@@ -1,0 +1,31 @@
+<div class="fs-lab" role="region" aria-labelledby="slot-retrieval" data-slot-lab="retrieval">
+  <p class="fs-lab-summary">固定条件为上海迪士尼成人门票。下表使用合成商品，票价按单张计。</p>
+  <fieldset class="fs-slot-controls" disabled>
+    <div class="fs-lab-control">
+      <label for="slot-budget">最高预算（元）</label>
+      <input id="slot-budget" type="range" min="300" max="800" step="50" value="500">
+      <output for="slot-budget">500</output>
+    </div>
+  </fieldset>
+  <fieldset class="fs-attribution-controls" disabled>
+    <legend>快通约束</legend>
+    <div class="fs-attribution-options">
+      <label><input type="radio" name="slot-fast-pass" value="preferred" checked><span>最好有快通</span></label>
+      <label><input type="radio" name="slot-fast-pass" value="required"><span>必须有快通</span></label>
+    </div>
+  </fieldset>
+  <div class="fs-lab-table" tabindex="0" aria-label="合成商品列表">
+    <table aria-label="合成商品与槽位">
+      <thead><tr><th scope="col">商品</th><th scope="col">景点</th><th scope="col">票种</th><th scope="col">价格</th><th scope="col">快通</th></tr></thead>
+      <tbody>
+        <tr data-poi="POI_001" data-category="ticket" data-ticket="adult" data-price="399" data-service=""><th scope="row">P1 普通门票</th><td>上海迪士尼</td><td>成人</td><td>¥399</td><td>无</td></tr>
+        <tr data-poi="POI_001" data-category="ticket" data-ticket="adult" data-price="459" data-service="fast_pass"><th scope="row">P2 快通门票</th><td>上海迪士尼</td><td>成人</td><td>¥459</td><td>有</td></tr>
+        <tr data-poi="POI_001" data-category="ticket" data-ticket="adult" data-price="599" data-service="fast_pass"><th scope="row">P3 尊享快通门票</th><td>上海迪士尼</td><td>成人</td><td>¥599</td><td>有</td></tr>
+        <tr data-poi="POI_001" data-category="ticket" data-ticket="child" data-price="299" data-service="fast_pass"><th scope="row">P4 儿童快通门票</th><td>上海迪士尼</td><td>儿童</td><td>¥299</td><td>有</td></tr>
+        <tr data-poi="POI_002" data-category="ticket" data-ticket="adult" data-price="349" data-service="fast_pass"><th scope="row">P5 成人快通门票</th><td>环球影城</td><td>成人</td><td>¥349</td><td>有</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="fs-lab-summary">最终候选按快通偏好优先，同等条件下按价格升序。</p>
+  <p role="status" data-slot-result="candidates">P2 快通门票 → P1 普通门票</p>
+</div>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19];
+const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21];
 const publishedDays = publishedDayNumbers.length;
 const totalDays = 36;
 
@@ -374,12 +374,60 @@ test("the ranking phase ends after the personalization lesson", async ({ page })
   await expect(page.getByRole("region", { name: "LLM 搜索" }).getByRole("link", { name: /Day 20 / })).toBeVisible();
 });
 
+test("LLM slot filling applies budget and hard or soft service constraints", async ({ page }) => {
+  await page.goto("course/day-21/#slot-retrieval");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 21");
+  const lab = page.getByRole("region", { name: /业务召回模拟器/ });
+  const candidates = lab.locator("[data-slot-result='candidates']");
+  const budget = lab.getByRole("slider", { name: "最高预算（元）" });
+  await expect(budget).toBeEnabled();
+  await expect(candidates).toHaveText("P2 快通门票 → P1 普通门票");
+  await budget.press("ArrowLeft");
+  await expect(candidates).toHaveText("P1 普通门票");
+  await lab.getByRole("radio", { name: "必须有快通" }).check();
+  await expect(candidates).toHaveText("没有符合条件的商品");
+  await budget.press("End");
+  await expect(candidates).toHaveText("P2 快通门票 → P3 尊享快通门票");
+});
+
+test("LLM slot filling updates latency, cache misses, and the published lesson", async ({ page }) => {
+  await page.goto("course/day-21/#slot-latency");
+  const latency = page.getByRole("region", { name: /LLM 抽槽延迟计算器/ });
+  await expect(latency.locator("[data-slot-result='total']")).toHaveText("550 ms");
+  const length = latency.getByRole("slider", { name: /JSON 输出长度/ });
+  await expect(length).toBeEnabled();
+  await length.press("End");
+  await expect(latency.locator("[data-slot-result='total']")).toHaveText("950 ms");
+  await latency.getByRole("slider", { name: /解码速度/ }).press("End");
+  await expect(latency.locator("[data-slot-result='total']")).toHaveText("350 ms");
+
+  const cache = page.getByRole("region", { name: /Query 抽槽缓存收益模拟/ });
+  const rate = cache.getByRole("slider", { name: /缓存命中率/ });
+  await expect(cache.locator("[data-slot-result='average']")).toHaveText("61.6 ms");
+  await expect(cache.locator("[data-slot-result='llm-qps']")).toHaveText("200");
+  await rate.press("Home");
+  await expect(cache.locator("[data-slot-result='average']")).toHaveText("300.0 ms");
+  await expect(cache.locator("[data-slot-result='llm-qps']")).toHaveText("1000");
+  await rate.press("End");
+  await expect(cache.locator("[data-slot-result='average']")).toHaveText("2.0 ms");
+  await expect(cache.locator("[data-slot-result='llm-qps']")).toHaveText("0");
+
+  await expect(page.locator(".fs-diagram svg").filter({ hasText: "全部槽位正确的概率" })).toBeVisible();
+  await expect(page.locator(".md-content article")).not.toContainText("当前值不可用。");
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-20\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-22\/$/);
+  const quiz = page.locator("details.question");
+  await quiz.locator("summary").click();
+  await expect(quiz).toHaveAttribute("open", "");
+  await expect(quiz).toContainText("68");
+});
+
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
     "course/day-10/", "course/day-10-1/", "course/day-11/", "course/day-12/", "course/day-12-5/",
     "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/",
-    "course/day-16/", "course/day-18/", "course/day-19/", "labs/"]) {
+    "course/day-16/", "course/day-18/", "course/day-19/", "course/day-21/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

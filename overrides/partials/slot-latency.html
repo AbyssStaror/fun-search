@@ -1,0 +1,34 @@
+<div class="fs-lab" role="region" aria-labelledby="slot-latency" data-slot-lab="latency">
+  <fieldset class="fs-lab-controls fs-slot-controls" aria-label="延迟计算参数" disabled>
+    <div class="fs-lab-control">
+      <label for="slot-output-length">JSON 输出长度（Token）</label>
+      <input id="slot-output-length" type="range" min="10" max="200" step="5" value="100">
+      <output for="slot-output-length">100</output>
+    </div>
+    <div class="fs-lab-control">
+      <label for="slot-decode-rate">解码速度（Token/s）</label>
+      <input id="slot-decode-rate" type="range" min="50" max="1000" step="50" value="250">
+      <output for="slot-decode-rate">250</output>
+    </div>
+    <div class="fs-lab-control">
+      <label for="slot-overhead">网络、排队与 Prefill（ms）</label>
+      <input id="slot-overhead" type="range" min="10" max="300" step="10" value="50">
+      <output for="slot-overhead">50</output>
+    </div>
+    <div class="fs-lab-control">
+      <label for="slot-search-time">传统召回与排序（ms）</label>
+      <input id="slot-search-time" type="range" min="30" max="300" step="10" value="100">
+      <output for="slot-search-time">100</output>
+    </div>
+  </fieldset>
+  <dl class="fs-attribution-stats" aria-live="polite" aria-atomic="true">
+    <div><dt>LLM 抽槽耗时</dt><dd data-slot-result="llm">450 ms</dd></div>
+    <div><dt>端到端搜索耗时</dt><dd data-slot-result="total">550 ms</dd></div>
+    <div><dt>LLM 占总延迟比例</dt><dd data-slot-result="share">81.8%</dd></div>
+  </dl>
+  <ul class="fs-feature-bars fs-slot-timing" role="list" aria-label="耗时分解">
+    <li><span>前置开销</span><meter aria-label="前置开销占比" max="550" value="50" data-slot-meter="overhead"></meter><strong data-slot-result="overhead">50 ms</strong></li>
+    <li><span>LLM Decode</span><meter aria-label="解码耗时占比" max="550" value="400" data-slot-meter="decode"></meter><strong data-slot-result="decode">400 ms</strong></li>
+    <li><span>召回与排序</span><meter aria-label="召回与排序耗时占比" max="550" value="100" data-slot-meter="search"></meter><strong data-slot-result="search">100 ms</strong></li>
+  </ul>
+</div>
