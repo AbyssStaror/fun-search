@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const publishedDayNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19];
 const publishedDays = publishedDayNumbers.length;
 const totalDays = 36;
 
@@ -352,11 +352,34 @@ test("Mermaid renders and the theme persists", async ({ page }) => {
   await expect(page.locator(".fs-diagram svg")).toContainText("合成商品目录");
 });
 
+test("the ranking phase ends after the personalization lesson", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto("course/");
+  const ranking = page.getByRole("region", { name: "排序与评估" });
+  await ranking.getByRole("link", { name: /Day 18 搜索重排与多目标优化/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("搜索重排与多目标优化");
+  await expect(page.locator("article .arithmatex mjx-container").first()).toBeVisible();
+  const quiz = page.locator("details.question").first();
+  await quiz.locator("summary").click();
+  await expect(quiz).toHaveAttribute("open", "");
+  await expect(quiz).toContainText("0.94");
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("个性化搜索");
+  await expect(page.locator("#ranking-wrap-up")).toBeVisible();
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-18\/$/);
+  await page.locator(".md-footer__link--next").click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("从传统搜索到 LLM 搜索");
+  await page.goto("course/");
+  await expect(ranking.getByRole("link", { name: /Day 20 / })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "LLM 搜索" }).getByRole("link", { name: /Day 20 / })).toBeVisible();
+});
+
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
     "course/day-10/", "course/day-10-1/", "course/day-11/", "course/day-12/", "course/day-12-5/",
-    "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/", "course/day-16/", "labs/"]) {
+    "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/",
+    "course/day-16/", "course/day-18/", "course/day-19/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

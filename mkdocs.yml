@@ -111,10 +111,10 @@ nav:
           - Day 15.5 · 排序监督信号与订单归因: course/day-15-5.md
           - Day 16 · Query-Item 特征工程: course/day-16.md
           - Day 17 · Cross-Encoder 与深度搜索精排: course/day-17.md
-          - Day 18 · 深度精排的推理开销: course/day-18.md
-          - Day 19 · 多目标精排: course/day-19.md
-          - Day 20 · 约束与多样性重排: course/day-20.md
+          - Day 18 · 搜索重排与多目标优化: course/day-18.md
+          - Day 19 · 个性化搜索: course/day-19.md
       - LLM 搜索:
+          - Day 20 · 从传统搜索到 LLM 搜索: course/day-20.md
           - Day 21 · LLM 抽槽: course/day-21.md
           - Day 22 · Query Routing 与模型级联: course/day-22.md
           - Day 23 · LLM Query 改写: course/day-23.md
