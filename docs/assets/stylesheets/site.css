@@ -1164,7 +1164,270 @@
   grid-template-columns: minmax(5.75rem, 1.8fr) minmax(1.55rem, 2fr) max-content;
 }
 
+.md-typeset .fs-slot-figure {
+  display: block;
+  max-width: none;
+  margin: 1rem 0 1.2rem;
+  padding: .75rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .55rem;
+  background: var(--fs-wash);
+  text-align: start;
+}
+
+.fs-slot-figure,
+#slot-entity-linking {
+  scroll-margin-top: 5rem;
+}
+
+.md-typeset .fs-slot-figure figcaption {
+  max-width: none;
+  margin: 0 0 .55rem;
+  color: var(--fs-ink);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.md-typeset .fs-slot-query {
+  margin: 0 0 .65rem;
+  padding: .36rem .55rem;
+  border-inline-start: 2px solid var(--fs-accent);
+  background: var(--fs-mint);
+  color: var(--fs-accent-text);
+  font-size: .76rem;
+}
+
+.fs-slot-query strong {
+  margin-inline-start: .25rem;
+  color: var(--fs-ink);
+}
+
+.fs-slot-models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+}
+
+.fs-slot-model {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: .55rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .4rem;
+  background: var(--fs-paper);
+}
+
+.md-typeset .fs-slot-model h3 {
+  margin: 0;
+  font-size: .94rem;
+}
+
+.md-typeset .fs-slot-model p,
+.md-typeset .fs-slot-figure-note {
+  margin: .15rem 0 .45rem;
+  color: var(--fs-muted);
+  font-size: .72rem;
+  line-height: 1.55;
+}
+
+.md-typeset ol.fs-slot-model-stages {
+  display: grid;
+  gap: .6rem;
+  margin: 0 0 .65rem;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .fs-slot-model-stages li {
+  position: relative;
+  margin: 0;
+  padding: .3rem .4rem;
+  border: 1px solid var(--fs-line);
+  border-radius: .28rem;
+  background: var(--fs-wash);
+  color: var(--fs-ink);
+  font-size: .72rem;
+}
+
+.fs-slot-model-stages li + li::before {
+  position: absolute;
+  top: -.68rem;
+  left: .42rem;
+  color: var(--fs-accent-text);
+  content: "↓";
+}
+
+.fs-slot-json-fragments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .16rem .25rem;
+  margin-top: .26rem;
+  color: var(--fs-accent-text);
+}
+
+.fs-slot-json-fragments code {
+  background: var(--fs-mint);
+}
+
+.md-typeset .fs-slot-tokens,
+.md-typeset .fs-slot-model-output {
+  margin: 0;
+}
+
+.md-typeset .fs-slot-tokens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .2rem;
+  margin-top: .26rem;
+}
+
+.fs-slot-tokens > div {
+  padding: .14rem .22rem;
+  border-radius: .23rem;
+  background: var(--fs-mint);
+  text-align: center;
+}
+
+.md-typeset .fs-slot-model :is(dt, dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .fs-slot-model p.fs-slot-output-title {
+  margin-top: auto;
+  color: var(--fs-accent-text);
+  font-weight: 700;
+}
+
+.fs-slot-model-output > div {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: .35rem;
+  padding: .23rem 0;
+  border-top: 1px solid var(--fs-line);
+  font-size: .73rem;
+}
+
+.md-typeset table.fs-slot-visual-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--fs-paper);
+  color: var(--fs-ink);
+  font-size: .73rem;
+  text-align: start;
+}
+
+.fs-slot-visual-table :is(th, td) {
+  padding: .34rem .4rem;
+  border: 1px solid var(--fs-line);
+  overflow-wrap: anywhere;
+  text-align: start;
+  vertical-align: top;
+}
+
+.fs-slot-visual-table thead {
+  background: var(--fs-mint);
+  color: var(--fs-accent-text);
+}
+
+.fs-slot-preference {
+  color: var(--fs-accent-text);
+}
+
+.fs-slot-probability {
+  display: grid;
+  gap: .16rem;
+  min-width: min(3rem, 100%);
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-slot-probability::after {
+  height: .25rem;
+  border-radius: .2rem;
+  background: linear-gradient(to right, var(--fs-accent) var(--probability), var(--fs-track) var(--probability));
+  content: "";
+}
+
+.md-typeset p.fs-slot-figure-note {
+  margin: .5rem 0 0;
+}
+
+.fs-slot-timeline {
+  color: var(--fs-ink);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-slot-time-axis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 0;
+  color: var(--fs-muted);
+}
+
+.fs-slot-time-axis span {
+  justify-self: start;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.fs-slot-time-axis span:is(:first-child, :last-child) {
+  transform: none;
+}
+
+.fs-slot-time-axis span:last-child {
+  justify-self: end;
+}
+
+.fs-slot-time-label {
+  display: flex;
+  justify-content: space-between;
+  margin: .5rem 0 .18rem;
+}
+
+.fs-slot-time-track {
+  display: grid;
+  grid-template-columns: repeat(40, minmax(0, 1fr));
+  min-height: 1.34rem;
+  margin-bottom: .17rem;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: repeating-linear-gradient(to right, var(--fs-line) 0 1px, transparent 1px 25%), var(--fs-track);
+}
+
+.fs-slot-time-bar {
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.fs-slot-time-bar--llm {
+  background: var(--fs-accent);
+  color: var(--fs-accent-ink);
+}
+
+.fs-slot-time-bar--recall {
+  background: #3a5d92;
+  color: #fff;
+}
+
+.fs-slot-time-bar--verify,
+.fs-slot-time-key {
+  background: #63ae72;
+}
+
+.fs-slot-time-key {
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-inline-end: .22rem;
+  border-radius: .12rem;
+}
+
 @media (max-width: 38em) {
+  .fs-slot-models,
   .fs-lab-controls.fs-slot-controls {
     grid-template-columns: 1fr;
   }

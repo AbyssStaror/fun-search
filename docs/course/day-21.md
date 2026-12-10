@@ -91,33 +91,57 @@ lesson:
 
 回顾 Day 5，我们当时学习的是 BIO 标注体系。
 
-假设用户搜索「上海迪士尼成人门票」。
+<figure class="fs-slot-figure" id="slot-model-comparison" aria-labelledby="slot-model-comparison-title">
+  <figcaption id="slot-model-comparison-title">同一条查询的两条抽槽路径</figcaption>
+  <p class="fs-slot-query">查询 <strong>上海迪士尼成人门票</strong></p>
+  <div class="fs-slot-models">
+    <section class="fs-slot-model" aria-labelledby="slot-bert-title">
+      <h3 id="slot-bert-title">BERT-CRF</h3>
+      <p>Token-level Classification · 序列标注</p>
+      <ol class="fs-slot-model-stages">
+        <li>Query 分词</li>
+        <li>BERT 编码与 CRF 解码</li>
+        <li>
+          <strong>输出 BIO 标签</strong>
+          <dl class="fs-slot-tokens" aria-label="分词与 BIO 标签">
+            <div><dt>上海</dt><dd><code>B-POI</code></dd></div>
+            <div><dt>迪士尼</dt><dd><code>I-POI</code></dd></div>
+            <div><dt>成人</dt><dd><code>B-TICKET</code></dd></div>
+            <div><dt>门票</dt><dd><code>B-CATEGORY</code></dd></div>
+          </dl>
+        </li>
+      </ol>
+      <p class="fs-slot-output-title">后处理合并实体</p>
+      <dl class="fs-slot-model-output">
+        <div><dt>POI</dt><dd>上海迪士尼</dd></div>
+        <div><dt>Ticket Type</dt><dd>成人</dd></div>
+        <div><dt>Category</dt><dd>门票</dd></div>
+      </dl>
+    </section>
+    <section class="fs-slot-model" aria-labelledby="slot-llm-title">
+      <h3 id="slot-llm-title">LLM</h3>
+      <p>Conditional Generation · 条件生成</p>
+      <ol class="fs-slot-model-stages">
+        <li>System Prompt + Schema + Query</li>
+        <li>Decoder-only Transformer</li>
+        <li>
+          <strong>逐 Token 自回归生成</strong>
+          <div class="fs-slot-json-fragments">
+            <code>{</code><span aria-hidden="true">→</span><code>"poi"</code><span aria-hidden="true">→</span><code>:</code><span aria-hidden="true">→</span><code>"上海迪士尼"</code><span aria-hidden="true">→</span><code>…</code>
+          </div>
+        </li>
+      </ol>
+      <p class="fs-slot-output-title">直接生成的结构化字段</p>
+      <dl class="fs-slot-model-output">
+        <div><dt>POI</dt><dd>上海迪士尼</dd></div>
+        <div><dt>Ticket Type</dt><dd><code>adult</code></dd></div>
+        <div><dt>Category</dt><dd><code>attraction_ticket</code></dd></div>
+      </dl>
+    </section>
+  </div>
+</figure>
 
-**BERT-CRF：Token-level Classification**
-
-POI = 上海迪士尼
-
-Ticket Type = 成人
-
-Category = 门票
-
----
-
-**LLM：Conditional Generation**
-
-System Prompt + Schema + Query
-
-Decoder-only Transformer
-
-自回归生成结构化结果
-
-POI = 上海迪士尼
-
-Ticket Type = adult
-
-Category = attraction\_ticket
-
-NER 的字符及词语切分为教学示意，实际 Tokenizer 可能不同。
+图中的 BIO 分词和 JSON 生成片段均为教学示意，实际 Tokenizer 的切分可能不同。
 
 对于这种简单 Query，两者最终的抽取效果可能非常接近。
 
@@ -159,21 +183,23 @@ NER 的字符及词语切分为教学示意，实际 Tokenizer 可能不同。
 | Service | 快速通行、接送、讲解 |
 | Exclusion | 不要购物、不要跟团 |
 
-假设用户输入：
+<figure class="fs-slot-figure" id="slot-travel-intent" aria-labelledby="slot-travel-intent-title">
+  <figcaption id="slot-travel-intent-title">旅游搜索意图拆解 · 慕田峪长城</figcaption>
+  <p class="fs-slot-query">查询 <strong>北京出发去慕田峪长城，两大一小，不要购物团，最好有酒店接送，总价1000以内。</strong></p>
+  <table class="fs-slot-visual-table" aria-label="旅游查询原文与检索意图">
+    <thead><tr><th scope="col">原文片段</th><th scope="col">结构化槽位</th><th scope="col">检索语义</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">北京出发</th><td>出发地 · 北京</td><td>行程起点</td></tr>
+      <tr><th scope="row">去慕田峪长城</th><td>目的地 · 慕田峪长城</td><td>目标景点</td></tr>
+      <tr><th scope="row">两大一小</th><td>成人 2 人、儿童 1 人</td><td>人数与适用票种</td></tr>
+      <tr><th scope="row">不要购物团</th><td>排除 · 购物团</td><td><strong>硬约束</strong></td></tr>
+      <tr><th scope="row">最好有酒店接送</th><td>接送服务 · 酒店接送</td><td><strong class="fs-slot-preference">软偏好</strong></td></tr>
+      <tr><th scope="row">总价1000以内</th><td>全团总预算 ≤ 1000</td><td><strong>硬约束</strong></td></tr>
+    </tbody>
+  </table>
+</figure>
 
-> 北京出发去慕田峪长城，两大一小，不要购物团，最好有酒店接送，总价1000以内。
-
-这句话中包含了多种不同的语义关系。
-
-传统 NER 能够识别出「北京」「慕田峪长城」「1000元」「酒店」等实体。
-
-但是搜索系统还需要知道：
-
-- 北京是出发地，而不是目的地。
-- 酒店不是用户要购买的商品，而是接送服务的参照物。
-- 购物团是排除条件。
-- 酒店接送是软偏好。
-- 1000元是所有人的总预算。
+传统 NER 能识别「北京」「慕田峪长城」「1000元」「酒店」等实体。抽槽还要识别它们在查询里的角色，例如「酒店」指接送地点，目标商品仍是慕田峪长城的行程。
 
 这就是 LLM 抽槽相比单纯实体识别的价值所在。
 
@@ -341,11 +367,22 @@ M_v=
 \end{cases}
 \]
 
-**约束解码示意**
-
 模型已经生成 `"category":`。当前字段只接受 `"ticket"`、`"day_tour"`、`"hotel"` 或 `null`。
 
-Mask 非法候选，并在合法候选中重新归一化
+<figure class="fs-slot-figure" id="slot-constrained-decoding" aria-labelledby="slot-constrained-decoding-title">
+  <figcaption id="slot-constrained-decoding-title">约束解码示意 · 屏蔽前后的概率</figcaption>
+  <table class="fs-slot-visual-table" aria-label="教学用候选概率">
+    <thead><tr><th scope="col">候选值</th><th scope="col">原始概率</th><th scope="col">屏蔽后</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>"ticket"</code></th><td><span class="fs-slot-probability" style="--probability:24%">24%</span></td><td><span class="fs-slot-probability" style="--probability:40%">40%</span></td></tr>
+      <tr><th scope="row"><code>"day_tour"</code></th><td><span class="fs-slot-probability" style="--probability:18%">18%</span></td><td><span class="fs-slot-probability" style="--probability:30%">30%</span></td></tr>
+      <tr><th scope="row"><code>"hotel"</code></th><td><span class="fs-slot-probability" style="--probability:12%">12%</span></td><td><span class="fs-slot-probability" style="--probability:20%">20%</span></td></tr>
+      <tr><th scope="row"><code>null</code></th><td><span class="fs-slot-probability" style="--probability:6%">6%</span></td><td><span class="fs-slot-probability" style="--probability:10%">10%</span></td></tr>
+      <tr><th scope="row"><code>"flight"</code></th><td><span class="fs-slot-probability" style="--probability:40%">40%</span></td><td>0% · 已屏蔽</td></tr>
+    </tbody>
+  </table>
+  <p class="fs-slot-figure-note">示例中合法候选的原始概率合计 60%。重新归一化后，<code>"ticket"</code> 的概率是 24% ÷ 60% = 40%。</p>
+</figure>
 
 为方便理解，将完整字段值简化为候选单位。实际约束解码作用于逐步生成的 Token。
 
@@ -378,23 +415,20 @@ OpenAI 的 Structured Outputs 就采用了基于 Schema 的约束生成机制，
 
 这些字符串最终都应该映射到商品库中的同一个 POI ID。
 
-Query：魔都迪士尼成人票
+<div id="slot-entity-linking" markdown="1">
 
-**LLM 抽槽**
+~~~mermaid
+flowchart TD
+    accTitle: 魔都迪士尼的实体链接和商品召回
+    accDescr: LLM 从查询提取景区名。实体链接比较三个候选，选出分数为 0.98 的上海迪士尼乐园，用标准 ID POI_001 查询商品库。
+    Query["Query · 魔都迪士尼成人票"]
+    Extract["LLM 抽槽<br/>poi_text = 魔都迪士尼"]
+    Candidates["Entity Linking · 候选打分<br/>上海迪士尼乐园 0.98<br/>香港迪士尼乐园 0.21<br/>东京迪士尼乐园 0.15"]
+    Index["选中上海迪士尼乐园<br/>poi_id = POI_001<br/>用标准 ID 查询商品库"]
+    Query --> Extract --> Candidates --> Index
+~~~
 
-poi\_text = 魔都迪士尼
-
-**Entity Linking**
-
-上海迪士尼乐园 0.98
-
-香港迪士尼乐园 0.21
-
-东京迪士尼乐园 0.15
-
-**poi\_id = POI\_001**
-
-已匹配商品库中的真实实体
+</div>
 
 ID 和相似度均为合成数据。
 
@@ -762,12 +796,28 @@ hT_{cache}+(1-h)T_{LLM}
 
 ### 9.4 LLM 抽槽与其他召回任务可以部分并行
 
-| 执行方式 | 路径（假设耗时） | 总耗时 |
-| --- | --- | ---: |
-| 串行 | LLM 抽槽 300 ms，然后召回 100 ms | 400 ms |
-| 部分并行 | 同时启动 LLM 抽槽与初步召回，等两者完成后，用 30 ms 做约束校验和必要的补充检索 | 330 ms |
+<figure class="fs-slot-figure" id="slot-parallel-timeline" aria-labelledby="slot-parallel-timeline-title">
+  <figcaption id="slot-parallel-timeline-title">串行与部分并行的时间轴 · 假设耗时</figcaption>
+  <div class="fs-slot-timeline" role="img" aria-label="串行先抽槽 300 ms，再召回 100 ms，总计 400 ms。部分并行同时启动抽槽和初步召回，分别在 300 ms 和 100 ms 结束。随后校验与补充检索耗时 30 ms，总计 330 ms。">
+    <div class="fs-slot-time-axis"><span>0</span><span>100</span><span>200</span><span>300</span><span>400 ms</span></div>
+    <div class="fs-slot-time-label"><strong>串行</strong><strong>400 ms</strong></div>
+    <div class="fs-slot-time-track">
+      <span class="fs-slot-time-bar fs-slot-time-bar--llm" style="grid-column:1 / 31">LLM 抽槽</span>
+      <span class="fs-slot-time-bar fs-slot-time-bar--recall" style="grid-column:31 / 41">召回</span>
+    </div>
+    <div class="fs-slot-time-label"><strong>部分并行</strong><strong>330 ms</strong></div>
+    <div class="fs-slot-time-track">
+      <span class="fs-slot-time-bar fs-slot-time-bar--llm" style="grid-column:1 / 31">LLM 抽槽</span>
+      <span class="fs-slot-time-bar fs-slot-time-bar--verify" style="grid-column:31 / 34"></span>
+    </div>
+    <div class="fs-slot-time-track">
+      <span class="fs-slot-time-bar fs-slot-time-bar--recall" style="grid-column:1 / 11">初步召回</span>
+    </div>
+  </div>
+  <p class="fs-slot-figure-note"><span class="fs-slot-time-key"></span>绿色为两条任务结束后的约束校验与必要的补充检索，共 30 ms。</p>
+</figure>
 
-并行示例假设初步召回在 300 ms 内完成。
+两条并行任务按完成更晚的一条计时。示例中的初步召回用 100 ms，抽槽用 300 ms，因此总耗时是 $\max(300,100)+30=330$ ms。
 
 也就是说，原始 Query 可以先发起 BM25 或 Dense Retrieval，同时启动 LLM 抽槽。
 
