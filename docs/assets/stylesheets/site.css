@@ -916,6 +916,17 @@
   font-weight: 700;
 }
 
+.fs-es-release [data-es-stage] {
+  display: none;
+}
+
+.fs-es-release:has(#es-release-building:checked) [data-es-stage="building"],
+.fs-es-release:has(#es-release-ready:checked) [data-es-stage="ready"],
+.fs-es-release:has(#es-release-switched:checked) [data-es-stage="switched"],
+.fs-es-release:has(#es-release-rollback:checked) [data-es-stage="rollback"] {
+  display: block;
+}
+
 .md-typeset .fs-attribution-flows {
   scroll-margin-top: 6rem;
 }

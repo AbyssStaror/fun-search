@@ -116,6 +116,7 @@ nav:
       - LLM 搜索:
           - Day 20 · 从传统搜索到 LLM 搜索: course/day-20.md
           - Day 21 · LLM 抽槽与结构化 Query 理解: course/day-21.md
+          - Day 21.5 · Elasticsearch 索引构建与数据工程: course/day-21-5.md
           - Day 22 · Query Routing 与模型级联: course/day-22.md
           - Day 23 · LLM Query 改写: course/day-23.md
           - Day 24 · LLM Reranker: course/day-24.md
