@@ -1162,6 +1162,8 @@ LLM 抽槽耗时
 
 ## 下一课：Day 22 — Query Routing 与模型级联
 
+[工程补充 Day 21.5 · Elasticsearch 索引构建与数据工程](day-21-5.md)
+
 [进入 Day 22](day-22.md)
 
 下一课将继续深入你最关心的延迟问题。

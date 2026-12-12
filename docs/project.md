@@ -64,4 +64,6 @@ python -m jupyterlab
 
 排序阶段先以硬过滤和通用排序为基线。重排用合成商品复算，画像加权用于验证排序边界。[Day 18](course/day-18.md) · [Day 19](course/day-19.md#ranking-wrap-up)
 
+接入 Elasticsearch 时，可用两版合成票品分别验收离线文档、Bulk 导入、别名发布和回滚。[Day 21.5 索引构建与数据工程](course/day-21-5.md)
+
 保留原始查询、规范化结果、候选、分数和过滤原因。扩充合成评测集时记录标签口径、数据版本与失败样例，便于逐课判断哪一步带来变化。 [第一课](course/day-01.md)

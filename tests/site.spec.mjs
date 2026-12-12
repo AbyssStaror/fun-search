@@ -415,7 +415,7 @@ test("LLM slot filling updates latency, cache misses, and the published lesson",
   await expect(page.locator(".fs-diagram svg").filter({ hasText: "全部槽位正确的概率" })).toBeVisible();
   await expect(page.locator(".md-content article")).not.toContainText("当前值不可用。");
   await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-20\/$/);
-  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-22\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-21-5\/$/);
   const quiz = page.locator("details.question");
   await quiz.locator("summary").click();
   await expect(quiz).toHaveAttribute("open", "");
@@ -462,12 +462,42 @@ test("Day 21 shows the original slot-filling concepts as readable figures", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test("the Elasticsearch supplement replays index publication and rollback", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto("course/");
+  await page.locator(".fs-directory-group").getByRole("link", { name: /Day 21\.5 Elasticsearch 索引构建/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Day 21.5");
+  await expect(page.locator(".md-footer__link--prev")).toHaveAttribute("href", /day-21\/$/);
+  await expect(page.locator(".md-footer__link--next")).toHaveAttribute("href", /day-22\/$/);
+  await expect(page.locator(".fs-diagram svg")).toContainText("固定读别名");
+  await expect(page.locator(".arithmatex mjx-container").first()).toBeVisible();
+
+  const lab = page.getByRole("region", { name: "索引别名切换模拟器" });
+  for (const [label, stage, candidates] of [
+    ["导入中", "building", ["v1", "P1、P2"]],
+    ["验收通过", "ready", ["v1", "P1、P2"]],
+    ["切换后", "switched", ["v2", "P2、P1、P4"]],
+    ["回滚后", "rollback", ["v1", "P1、P2"]],
+  ]) {
+    await lab.getByRole("radio", { name: label, exact: true }).check();
+    const active = lab.locator("[data-es-stage]:visible");
+    await expect(active).toHaveAttribute("data-es-stage", stage);
+    await expect(active.locator("dd")).toHaveText(candidates);
+  }
+
+  const consolePractice = page.locator("details.example");
+  await consolePractice.locator("summary").click();
+  await expect(consolePractice).toHaveAttribute("open", "");
+  await expect(consolePractice).toContainText("must_exist");
+  await expect(page.getByRole("checkbox", { name: "标为已完成" })).toHaveCount(0);
+});
+
 test("mobile pages fit the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["./", "course/", "course/day-04/", "course/day-09/", "course/day-09-1/",
     "course/day-10/", "course/day-10-1/", "course/day-11/", "course/day-12/", "course/day-12-5/",
     "course/day-12-6/", "course/day-13/", "course/day-14/", "course/day-15/", "course/day-15-5/",
-    "course/day-16/", "course/day-18/", "course/day-19/", "course/day-21/", "labs/"]) {
+    "course/day-16/", "course/day-18/", "course/day-19/", "course/day-21/", "course/day-21-5/", "labs/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
