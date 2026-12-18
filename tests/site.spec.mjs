@@ -334,7 +334,7 @@ test("feature engineering compares recall channels and recalculates sparse CTR",
   await smoothing.getByRole("button", { name: "重置参数" }).click();
   await expect(estimated).toHaveText("8.91%");
 
-  const quiz = page.locator("details.question").first();
+  const quiz = page.locator("details.question").filter({ hasText: "原始 CTR 和平滑 CTR 各是多少" });
   await quiz.locator("summary").click();
   await expect(quiz).toHaveAttribute("open", "");
   await expect(quiz).toContainText("9.09");

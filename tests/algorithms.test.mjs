@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { cosine, rankLexical, tokenize } from "../docs/assets/javascripts/algorithms.mjs";
-import { evaluateAttributionRanking, evaluateWindow } from "../docs/assets/javascripts/attribution-labs.mjs";
+import { evaluateAttributionRanking, evaluateWindow, rollingSample } from "../docs/assets/javascripts/attribution-labs.mjs";
 import { ctrEstimates } from "../docs/assets/javascripts/feature-labs.mjs";
 
 const catalog = JSON.parse(await readFile(new URL("../docs/assets/data/catalog.json", import.meta.url), "utf8"));
@@ -80,4 +80,14 @@ test("Bayesian smoothing handles sparse observations and a zero-strength prior",
   assert.deepEqual(ctrEstimates(0, 0, 0.08, 100), { raw: null, smoothed: 0.08 });
   assert.deepEqual(ctrEstimates(0, 0, 0.08, 0), { raw: null, smoothed: null });
   assert.deepEqual(ctrEstimates(10, 2, 0.08, 0), { raw: 0.2, smoothed: 0.2 });
+});
+
+test("rolling sample separates ticket type history and exact item labels", () => {
+  const orders = [{ day: 14, item: "A", amount: 200 }, { day: 16, item: "D1", amount: 399 }];
+  assert.deepEqual(rollingSample(orders, 16, false, "D1"),
+    { count: 1, gmv: 200, label: 1, roles: ["history", "label"] });
+  assert.deepEqual(rollingSample(orders, 16, true, "D1"),
+    { count: 2, gmv: 599, label: 1, roles: ["history", "leakedLabel"] });
+  assert.deepEqual(rollingSample(orders, 16, false, "D2"),
+    { count: 1, gmv: 200, label: 0, roles: ["history", "other"] });
 });
