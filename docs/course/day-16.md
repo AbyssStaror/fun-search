@@ -3,7 +3,7 @@ lesson:
   day: 16
   status: ready
   minutes: 15
-  summary: "从一次查询构造逐商品的 POI、品类、BM25 特征，区分硬过滤与精排，并验证召回分数的增益。"
+  summary: "从一次查询构造 POI、品类与 BM25 特征，再用订单和归因曝光计算商品销量与查询转化率。"
 ---
 
 # Day 16 — Query-Item 特征工程（Feature Engineering）
@@ -226,47 +226,90 @@ BM25、余弦相似度和 RRF 的量纲各不相同。表里的 18.6、0.72 和 
 
 ---
 
-## 四、Query-Item 特征到底是什么维度？
+## 四、Query-Item 的历史特征从哪里来？ { #feature-sources }
 
-前面用当前请求和商品属性计算匹配。历史交叉特征还可以描述同类请求下这个商品过去的点击和订单，聚合键决定它使用哪些历史样本。
+### 4.1 一笔订单能回答哪些问题？
 
-| 特征 | 聚合粒度 |
-|--------|--------|
-| 商品近7天订单数 | product\_id |
-| 景区近7天订单数 | poi\_id |
-| 用户近30天订单数 | uid |
-| 景区下商品转化率 | poi\_id × product\_id |
-| 搜索词历史转化率 | query |
-| 搜索词下商品转化率 | query × product\_id |
-| 搜索意图下商品转化率 | intent × product\_id |
-| 搜索实体下商品转化率 | entity × product\_id |
+回到 R10。用户在 12 月 16 日搜「上海迪士尼门票，500 元以内」，买了 D1。按 [Day 15.5 的同日规则](day-15-5.md#sample-sql)，这次曝光的购买标签是 1。等到归因完成、数据发布，这条记录就能为**以后的请求**提供历史信息。
 
-把归一化后的查询词与商品 ID 组合起来，可以得到下面的聚合。
+| 想回答的问题 | 从哪里取数 | 一行代表什么 |
+|---|---|---|
+| D1 在各入口合计卖了多少？ | 有效订单明细 | 一条已去重的交易明细 |
+| 搜这个词时，多少次 D1 曝光被点击？ | 搜索曝光与点击日志 | 一次实际曝光，附点击标记 |
+| 这些曝光中有多少次关联了购买？ | 已归因搜索流量表 | 一次实际曝光，附成熟的购买标签 |
+| 用户之前偏好哪类票？ | 订单明细、商品维表 | 给每笔购买补上当时的票种 |
+| 购买者属于哪个年龄段？ | 交易记录、用户画像 | 给交易匹配当时可用的画像 |
+
+**为什么不能只查订单表？** 假设过去 30 天 D1 在各入口共卖出 1,000 单。在一个归一化查询下，D1 有 2,000 次曝光，其中 100 次关联了购买。该查询下的曝光转化率是 $100/2000=5\%$。若把全站订单放到分子，会算出 $1000/2000=50\%$，连其他入口的购买也算给了这条 Query。
+
+原始订单能补充搜索日志看不到的交易，流量表保留了大量**看过但没有买**的机会。做比率时，先圈定分母中的曝光，再数其中的正样本。
+
+### 4.2 从景点货架迁移到搜索
+
+第 2 节的 `category_match` 只看这次需求和商品属性。要回答“过去有相同需求的人看到它后买了吗”，还要决定哪些历史曝光算作**相同需求**。
+
+| 货架案例中的特征组 | 聚合键与取数方式 | 放到搜索里怎么用 |
+|---|---|---|
+| TP · 商品 | 订单按商品类型、商品 ID 汇总 | D1 全站销量，换查询仍相同 |
+| TPA / TPG · 人群 | 订单关联画像，按商品 × 年龄段或性别统计 | 反映分人群的购买规模，缺少曝光分母时不能推断转化率 |
+| UT · 个人偏好 | 用户 × 票种。订单算购买量、成交额，流量算曝光、点击 | 同一个人买过其他景点成人票，也能给 D1 提供历史偏好 |
+| PTP · 场景 | 已归因的详情页曝光按景点 × 商品汇总 | 搜索用实体 × 商品汇总搜索曝光，再用查询 × 商品区分意图 |
+| PTPL · 场景与人群 | PTP 再按用户相对该景点的本地、异地拆分 | 搜索明确目的地时，可以比较本地与异地用户对年卡的转化表现 |
+
+场景和粒度要分开选。详情页与搜索页即便指向同一 POI，也可能有不同的用户意图。没有搜索词的详情页记录不能直接生成 Query × Item 统计。**搜索词来自曝光时的请求**，需要将请求 ID 和归一化结果保留到归因样本里。
+
+### 4.3 换个搜索词，哪些列跟着变？ { #query-history }
+
+假设 R10 的预算条件单独解析。比较「上海迪士尼门票」与「上海迪士尼快速通行」两条归一化查询。取打分前已发布的 30 日统计，两行搜索数据按“转化曝光数 / 曝光数”展示。
+
+| 统计范围 | D1 普通票 | D2 快速通行 |
+|---|---:|---:|
+| 全站订单 | 1,000 单 | 600 单 |
+| 搜门票 | 100 / 2,000 | 10 / 500 |
+| 门票转化率 | **5%** | 2% |
+| 搜快速通行 | 10 / 1,000 | 40 / 400 |
+| 快通转化率 | 1% | **10%** |
+
+全站订单衡量成交规模，查询内转化率衡量每次曝光的转化效率。只按全站订单排序，两次都是 D1 领先。限定搜索词后，第二次 D2 的曝光更少，转化曝光却更多。若只保留“上海迪士尼”这个实体，两个需求又会混到一起。历史结果还受旧排序位置和人群选择影响，不能直接当成换位后的收益。
+
+??? question "D1 在一个查询下有 100 次转化曝光，为什么不能说这个查询卖了 100 单？"
+
+    若同日多次曝光都关联到一笔订单，正样本行数会大于独立订单数。转化率的单位是曝光，销量的单位是订单。统计成交额还要先解决同一笔金额重复挂载的问题。
+
+### 4.4 把两种历史接到 R10 的候选行 { #candidate-history }
+
+先分别聚合，再按各自的键关联。示例使用全局唯一商品 ID，`valid_order_items` 已选定打分前可用的版本，`attributed_search` 每个成熟曝光一行，点击和购买均为 0/1。`candidates` 保存当前请求通过硬过滤的候选。三个表使用同一套商品编码，查询归一化版本也要一致。
 
 ```sql
-SELECT
-    normalized_query,
-    product_id,
-    COUNT(*) AS exposure_cnt,
-    SUM(click_label) AS click_cnt,
-    SUM(order_label) AS order_cnt,
-    SUM(click_label) * 1.0
-        / COUNT(*) AS ctr,
-    SUM(order_label) * 1.0
-        / COUNT(*) AS exposure_cvr
-FROM attributed_samples
-WHERE d >= '${start_date}'
-  AND d < '${sample_date}'
-GROUP BY
-    normalized_query,
-    product_id;
+-- candidate_history
+WITH sales AS (
+    SELECT product_id, COUNT(DISTINCT order_id) AS item_orders
+    FROM valid_order_items
+    WHERE order_day >= :start_day AND order_day < :d
+    GROUP BY product_id
+), pairs AS (
+    SELECT normalized_query, product_id,
+           COUNT(*) AS impressions,
+           SUM(click_label) AS clicks,
+           SUM(order_label) AS converted
+    FROM attributed_search
+    WHERE exposure_day >= :start_day AND exposure_day < :d
+    GROUP BY normalized_query, product_id
+)
+SELECT c.request_id, c.product_id, s.item_orders,
+       COALESCE(p.impressions, 0) AS impressions,
+       1.0 * p.clicks / p.impressions AS ctr,
+       1.0 * p.converted / p.impressions AS exposure_cvr
+FROM candidates c
+LEFT JOIN sales s ON s.product_id = c.product_id
+LEFT JOIN pairs p ON p.product_id = c.product_id
+                 AND p.normalized_query = c.normalized_query
+WHERE c.request_id = :request_id
 ```
 
-这里假设样本已经完成归因、去重和标签成熟处理。
+假设第一个查询下的历史点击数分别为 300 和 40。用 `R10` 回放，D1 的历史列是 `(1000, 2000, 0.15, 0.05)`，D2 是 `(600, 500, 0.08, 0.02)`。这些列和先前算出的 `poi_match`、`category_match`、`bm25_title` 并排放在同一候选行。即使本次只展示 D1，打分前 D2 也能查历史，但它没有本次曝光的点击标签。
 
-**但是，SQL 能够构造出这个特征，不代表这个特征具有足够的统计价值。**
-
-这就是搜索特征工程中特别重要的长尾 Query 问题。
+**试着把查询换成从未出现过的长句。** 两行的销量不变，查询曝光数变成 0，两个比率都是 `NULL`。这与曝光 500 次、无人购买得到的 0% 有什么区别？下一节继续看样本量如何影响可信度。
 
 ---
 
@@ -466,7 +509,9 @@ flowchart TD
     Entity --> Item
 ~~~
 
-具体查询样本不足时，可以用更宽的意图或实体统计补足。它们仍稀疏时，使用商品全量历史统计。训练时保留各层的曝光次数，便于模型区分统计值的可靠程度。
+具体查询样本不足时，可以用更宽的意图或实体统计补足。它们仍稀疏时，使用同一搜索入口下的商品历史统计。训练时保留各层的曝光次数，便于模型区分统计值的可靠程度。
+
+回退时只放宽分组键。例如把同一搜索入口的 Query × Item 点击率回退到该入口的 Item 点击率。第四章的全站订单量没有曝光分母，适合单独保留为销量特征。
 
 这里有两种实现方式。
 
@@ -556,7 +601,7 @@ flowchart TD
 4. Query-Item 匹配特征计算。
 5. 特征时间对齐。
 
-最终可以得到如下训练宽表。
+第四章的 `exposure_cvr` 是由历史购买标签算出的输入特征。下面的 LambdaMART 示例只选取平滑 CTR 演示历史统计，并使用独立的相关性标签。注意区分每行的输入和这次要预测的目标。
 
 | qid | pid | BM25 | Dense | 平滑 CTR | 价格 | Label |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -684,6 +729,7 @@ Cross-Encoder 本身也可以使用 Pointwise、Pairwise 或 Listwise 目标进�
 
 ## 面试问题
 
+- R10 的 D1 昨天在收藏夹成交，但没有匹配的搜索曝光。它会改变今天的商品销量、用户票种偏好和 Query × Item 转化率中的哪几项？
 - LR 加了 `query_length`，同一请求的候选排名会变吗？GBDT 怎么利用它和标题匹配度的交互？
 - 为什么同一个 POI 在「迪士尼门票」里可以做归属过滤，在「迪士尼附近的酒店」里却用来计算距离？
 - 如何区分跨路召回后分数缺失、分数为零、没有进入 Top K 这三种情况？

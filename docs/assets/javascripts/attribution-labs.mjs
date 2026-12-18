@@ -44,7 +44,7 @@ function showResults(panel, values) {
 
 function bindChoice(panel, render) {
   const controls = panel.querySelector("fieldset");
-  const update = () => render(controls.querySelector("input:checked").value);
+  const update = () => render(controls.querySelector('input[type="radio"]:checked').value);
   controls.addEventListener("change", update);
   update();
   controls.disabled = false;
@@ -88,7 +88,66 @@ function initMetrics(panel) {
   });
 }
 
+// One user and one ticket type, all dates in December within the 30-day lookback.
+export function rollingSample(orders, day, includeToday, item) {
+  let count = 0;
+  let gmv = 0;
+  let label = 0;
+  const roles = orders.map(order => {
+    const today = order.day === day;
+    const matched = today && order.item === item;
+    if (matched) label = 1;
+    if (order.day < day || (today && includeToday)) {
+      count++;
+      gmv += order.amount;
+      if (today) return matched ? "leakedLabel" : "leaked";
+      return "history";
+    }
+    if (today) return matched ? "label" : "other";
+    return "future";
+  });
+  return { count, gmv, label, roles };
+}
+
+function initRolling(panel) {
+  const rows = [...panel.querySelectorAll("[data-day]")];
+  const orders = rows.map(({ dataset }) => ({
+    day: Number(dataset.day), amount: Number(dataset.amount), item: dataset.item,
+  }));
+  const names = {
+    history: "历史 X", label: "标签 Y", other: "当天其他商品", future: "未来",
+    leakedLabel: "穿越 · X 和 Y", leaked: "穿越 · 进入 X",
+  };
+  const explanations = {
+    15: "O3 还没发生。今天没有匹配订单，改错边界也看不出差别。",
+    16: "O3 决定 D1 的标签。历史金额为 100 + 200 = 300 元。",
+    17: "O3 已经是历史。今天没买 D1，昨天的正标签不会延续到今天。",
+    18: "O4 和 D1 同票种、不同商品。今天的 O4 既不进历史，也不算 D1 的购买。",
+  };
+  bindChoice(panel, value => {
+    const day = Number(value);
+    const includeToday = panel.querySelector("[data-leak]").checked;
+    const { count, gmv, label, roles } = rollingSample(orders, day, includeToday, "D1");
+    roles.forEach((role, i) => {
+      const tag = rows[i].querySelector("[data-role]");
+      tag.dataset.role = role;
+      tag.textContent = names[role];
+    });
+    showResults(panel, { count: count + " 单", gmv: "¥" + gmv, label });
+    const note = panel.querySelector("[role=status]");
+    const leak = roles.findIndex(role => role.startsWith("leaked"));
+    note.dataset.warning = leak >= 0;
+    const reason = label ? "同一笔购买同时出现在 X 和 Y。" : "标签仍为 0，X 却看到了未来的购买。";
+    const message = leak >= 0
+      ? "历史金额多算了 ¥" + orders[leak].amount + "。" + reason
+      : explanations[day];
+    note.textContent = day + " 日 · " + (includeToday ? "≤ D" : "< D") + " · " + message;
+  });
+}
+
 export function initAttributionLabs() {
+  const rolling = document.querySelector('[data-attribution-lab="rolling"]');
+  if (rolling) initRolling(rolling);
   const windowPanel = document.querySelector('[data-attribution-lab="window"]');
   if (windowPanel) {
     initWindow(windowPanel);
